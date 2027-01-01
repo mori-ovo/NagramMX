@@ -397,7 +397,7 @@ android {
             debuggable true
             jniDebuggable true
             multiDexEnabled true
-            signingConfig (keystorePwd && alias && pwd) ? signingConfigs.release : signingConfigs.debug
+            signingConfig = (keystorePwd && alias && pwd) ? signingConfigs.release : signingConfigs.debug
         }
 
         release {
@@ -408,7 +408,7 @@ android {
             multiDexEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             matchingFallbacks = ["release", "debug"]
-            signingConfig (keystorePwd && alias && pwd) ? signingConfigs.release : signingConfigs.debug
+            signingConfig = (keystorePwd && alias && pwd) ? signingConfigs.release : signingConfigs.debug
         }
     }
 
