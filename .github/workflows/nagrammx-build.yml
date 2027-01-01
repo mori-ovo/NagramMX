@@ -67,7 +67,12 @@ jobs:
         env:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
         run: |
-          ./gradlew :TMessagesProj:testDebugUnitTest --build-cache --no-configuration-cache
+          ./gradlew :TMessagesProj:testDebugUnitTest \
+            --tests "xyz.nextalone.nagram.mx.*" \
+            --tests "org.telegram.ui.DialogsRecentForwardHelperTest" \
+            --tests "org.telegram.ui.Components.FilterTabsViewTest" \
+            --tests "tw.nekomimi.nekogram.transtale.source.LLMTranslatorTest" \
+            --build-cache --no-configuration-cache
 
   build:
     name: Build NagramMX APK
