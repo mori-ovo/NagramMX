@@ -408,9 +408,9 @@ public class AyuFilter {
             return null;
         }
         StringBuilder sb = new StringBuilder();
-        for (org.telegram.tgnet.tl.TL_keyboard.KeyboardButtonRow row : markup.rows) {
+        for (org.telegram.tgnet.tl.TL_keyboard.KeyboardInlineButtonRow row : markup.rows) {
             if (row == null || row.buttons == null) continue;
-            for (org.telegram.tgnet.tl.TL_keyboard.KeyboardButton button : row.buttons) {
+            for (org.telegram.tgnet.tl.TL_keyboard.KeyboardInlineButton button : row.buttons) {
                 if (button != null && !TextUtils.isEmpty(button.text)) {
                     if (sb.length() > 0) sb.append('\n');
                     sb.append(button.text);
