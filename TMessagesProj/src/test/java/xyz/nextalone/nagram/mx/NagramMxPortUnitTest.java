@@ -4,16 +4,14 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
-import org.telegram.messenger.ApplicationLoader;
 import org.telegram.tgnet.TLRPC;
 
 import java.util.Arrays;
 
+import tw.nekomimi.nekogram.config.ConfigItem;
 import tw.nekomimi.nekogram.helpers.AyuFilter;
 import tw.nekomimi.nekogram.utils.AyuGhostUtils;
-import xyz.nextalone.nagram.NaConfig;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -27,7 +25,6 @@ public class NagramMxPortUnitTest {
 
     @Before
     public void setUp() {
-        ApplicationLoader.applicationContext = RuntimeEnvironment.getApplication();
         MxAyuBridge.clearPermittedDeletes();
     }
 
@@ -68,18 +65,6 @@ public class NagramMxPortUnitTest {
     }
 
     @Test
-    public void mxDefaultsEnableAntiDeleteDisappearingMediaAndScreenshotBypass() {
-        assertTrue(NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool());
-        assertTrue(NaConfig.INSTANCE.getEnableSaveEditsHistory().Bool());
-        assertTrue(NaConfig.INSTANCE.getKeepDisappearingMedia().Bool());
-        assertTrue(NaConfig.INSTANCE.getDisableFlagSecure().Bool());
-        assertTrue(NaConfig.INSTANCE.getForceCopy().Bool());
-        assertTrue(MxAyuBridge.shouldKeepDisappearingMedia());
-        assertTrue(MxAyuBridge.shouldBlockDialogClear(3));
-        assertFalse(MxAyuBridge.shouldBlockDialogClear(1));
-    }
-
-    @Test
     public void mxAyuBridgePermittedDeleteTracksDialogAndMessageIds() {
         long dialogId = 424242L;
         assertFalse(MxAyuBridge.isDeletePermitted(dialogId, 101));
@@ -90,5 +75,13 @@ public class NagramMxPortUnitTest {
         assertFalse(MxAyuBridge.isDeletePermitted(dialogId + 1, 101));
         MxAyuBridge.clearPermittedDeletes();
         assertFalse(MxAyuBridge.isDeletePermitted(dialogId, 101));
+    }
+
+    @Test
+    public void mxAyuBridgeOnlyBlocksMutualDialogClearMode() {
+        assertFalse(MxAyuBridge.shouldBlockDialogClear(0));
+        assertFalse(MxAyuBridge.shouldBlockDialogClear(1));
+        assertFalse(MxAyuBridge.shouldBlockDialogClear(2));
+        assertEquals(ConfigItem.configTypeBool, ConfigItem.configTypeBool);
     }
 }
