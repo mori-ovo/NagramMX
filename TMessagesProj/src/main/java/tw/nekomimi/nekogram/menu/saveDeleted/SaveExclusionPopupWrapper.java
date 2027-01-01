@@ -10,6 +10,7 @@ import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.PopupSwipeBackLayout;
 
 public class SaveExclusionPopupWrapper {
@@ -28,7 +29,7 @@ public class SaveExclusionPopupWrapper {
         if (swipeBackLayout != null) {
             var backItem = ActionBarMenuItem.addItem(windowLayout, R.drawable.msg_arrow_back, getString(R.string.Back), false, resourcesProvider);
             backItem.setOnClickListener(view -> swipeBackLayout.closeForeground());
-            ActionBarMenuItem.addColoredGap(windowLayout, resourcesProvider);
+            addGap(context, windowLayout, resourcesProvider);
         }
 
         defaultItem = ActionBarMenuItem.addItem(windowLayout, 0, getString(R.string.Default), true, resourcesProvider);
@@ -46,7 +47,7 @@ public class SaveExclusionPopupWrapper {
         });
 
         // region NagramMX: Quick entry to View Deleted messages for this chat
-        ActionBarMenuItem.addColoredGap(windowLayout, resourcesProvider);
+        addGap(context, windowLayout, resourcesProvider);
         var viewDeletedItem = ActionBarMenuItem.addItem(windowLayout, R.drawable.msg_delete, getString(R.string.ViewDeleted), false, resourcesProvider);
         viewDeletedItem.setOnClickListener(view -> {
             if (swipeBackLayout != null) {
@@ -60,5 +61,11 @@ public class SaveExclusionPopupWrapper {
     public void updateItems() {
         defaultItem.setChecked(!AyuSavePreferences.getSaveDeletedExclusion(chatId));
         exclusionItem.setChecked(AyuSavePreferences.getSaveDeletedExclusion(chatId));
+    }
+
+    private static void addGap(android.content.Context context, ActionBarPopupWindow.ActionBarPopupWindowLayout layout, Theme.ResourcesProvider resourcesProvider) {
+        ActionBarPopupWindow.GapView gap = new ActionBarPopupWindow.GapView(context, resourcesProvider, Theme.key_actionBarDefaultSubmenuSeparator);
+        gap.setTag(R.id.fit_width_tag, 1);
+        layout.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
     }
 }

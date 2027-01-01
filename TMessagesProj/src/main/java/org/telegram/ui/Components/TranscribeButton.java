@@ -700,7 +700,7 @@ public class TranscribeButton {
                 }
             } else if (tw.nekomimi.nekogram.helpers.TranscribeHelper.useTranscribeAI(account)) {
                 // region NagramMX: Custom AI voice transcription provider
-                String path = FileLoader.getInstance(account).getPathToMessage(messageObject.messageOwner).getAbsolutePath();
+                String path = org.telegram.messenger.FileLoader.getInstance(account).getPathToMessage(messageObject.messageOwner).getAbsolutePath();
                 tw.nekomimi.nekogram.helpers.TranscribeHelper.sendRequest(path, messageObject.isRoundVideo(), (text, exception) -> {
                     AndroidUtilities.runOnUIThread(() -> {
                         if (exception == null && !TextUtils.isEmpty(text)) {
