@@ -112,7 +112,7 @@ public class TranscribeButton {
 
         this.isOpen = false;
         this.shouldBeOpen = false;
-        premium = parent.getMessageObject() != null && UserConfig.getInstance(parent.getMessageObject().currentAccount).isPremium();
+        premium = parent.getMessageObject() != null && (UserConfig.getInstance(parent.getMessageObject().currentAccount).isPremium() || tw.nekomimi.nekogram.helpers.TranscribeHelper.useTranscribeAI(parent.getMessageObject().currentAccount));
 
         loadingFloat = new AnimatedFloat(parent, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
         animatedDrawLock = new AnimatedFloat(parent, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -698,6 +698,19 @@ public class TranscribeButton {
                 } else {
                     transcribeLocally(messageObject, delegate);
                 }
+            } else if (tw.nekomimi.nekogram.helpers.TranscribeHelper.useTranscribeAI(account)) {
+                // region NagramMX: Custom AI voice transcription provider
+                String path = FileLoader.getInstance(account).getPathToMessage(messageObject.messageOwner).getAbsolutePath();
+                tw.nekomimi.nekogram.helpers.TranscribeHelper.sendRequest(path, messageObject.isRoundVideo(), (text, exception) -> {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (exception == null && !TextUtils.isEmpty(text)) {
+                            finishTranscription(messageObject, 0, text);
+                        } else {
+                            localFailed(messageObject);
+                        }
+                    });
+                });
+                // endregion NagramMX
             } else if (isSecret(messageObject)) {
                 localFailed(messageObject); // nothing to ask the server about: it has no such message
             } else {
@@ -880,7 +893,7 @@ public class TranscribeButton {
             && messageObject.messageOwner.voiceTranscriptionOpen && messageObject.messageOwner.voiceTranscriptionFinal
             && messageObject.messageOwner.voiceTranscription != null
             && messageObject.messageOwner.voiceTranscriptionLocal && !useLocal(messageObject)
-            && (UserConfig.getInstance(messageObject.currentAccount).isPremium() || canTranscribeTrial(messageObject))
+            && (UserConfig.getInstance(messageObject.currentAccount).isPremium() || canTranscribeTrial(messageObject) || tw.nekomimi.nekogram.helpers.TranscribeHelper.useTranscribeAI(messageObject.currentAccount))
             && !isTranscribing(messageObject);
     }
 
