@@ -741,10 +741,9 @@ public class MessageObject {
     }
 
     public TLRPC.MessagePeerReaction getRandomUnreadReaction() {
-        if (messageOwner.reactions == null || messageOwner.reactions.recent_reactions == null || messageOwner.reactions.recent_reactions.isEmpty()) {
-            return null;
-        }
-        return messageOwner.reactions.recent_reactions.get(0);
+        // region NagramMX: ReactionFilter hook
+        return tw.nekomimi.nekogram.filters.ReactionFilter.getFirstReaction(currentAccount, getDialogId(), messageOwner.reactions);
+        // endregion NagramMX
     }
 
     public void markPollVotesAsRead() {
@@ -4243,8 +4242,16 @@ public class MessageObject {
     }
 
     public boolean hasReactions() {
-        return messageOwner.reactions != null && !messageOwner.reactions.results.isEmpty();
+        // region NagramMX: ReactionFilter hook
+        return tw.nekomimi.nekogram.filters.ReactionFilter.hasReactions(currentAccount, messageOwner);
+        // endregion NagramMX
     }
+
+    // region NagramMX: AyuGram deleted state
+    public boolean isAyuDeleted() {
+        return messageOwner != null && messageOwner.ayuDeleted;
+    }
+    // endregion NagramMX
 
     public boolean hasReaction(ReactionsLayoutInBubble.VisibleReaction reaction) {
         if (!hasReactions() || reaction == null) return false;

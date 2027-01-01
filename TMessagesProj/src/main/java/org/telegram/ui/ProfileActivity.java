@@ -380,6 +380,9 @@ import tw.nekomimi.nekogram.BackButtonMenuRecent;
 import tw.nekomimi.nekogram.helpers.ProfileDateHelper;
 import tw.nekomimi.nekogram.helpers.SettingsHelper;
 import tw.nekomimi.nekogram.helpers.SettingsSearchResult;
+import tw.nekomimi.nekogram.menu.ghostmode.GhostModeExclusionPopupWrapper;
+import tw.nekomimi.nekogram.menu.regexfilters.RegexFiltersExclusionPopupWrapper;
+import tw.nekomimi.nekogram.menu.saveDeleted.SaveExclusionPopupWrapper;
 import tw.nekomimi.nekogram.settings.RegexFiltersSettingActivity;
 import tw.nekomimi.nekogram.transtale.popupwrapper.AutoTranslatePopupWrapper;
 import tw.nekomimi.nekogram.transtale.popupwrapper.CustomForumTabsPopupWrapper;
@@ -14033,10 +14036,49 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private void createMessageFilterItem() {
         if (!NaConfig.INSTANCE.getRegexFiltersEnabled().Bool()) {
+            createGhostModeExclusionItem();
             return;
         }
         otherItem.addSubItem(message_filter, R.drawable.hide_title, LocaleController.getString("RegexFilters", R.string.RegexFilters));
+        // region NagramMX: Per-chat Regex Filter exclusion popup
+        long filterDid = getDialogId();
+        if (filterDid != 0 && otherItem.getPopupLayout() != null) {
+            RegexFiltersExclusionPopupWrapper regexWrapper = new RegexFiltersExclusionPopupWrapper(
+                    ProfileActivity.this,
+                    otherItem.getPopupLayout().getSwipeBack(),
+                    filterDid,
+                    getResourceProvider()
+            );
+            otherItem.addSwipeBackItem(R.drawable.msg_block, null, LocaleController.getString(R.string.RegexFiltersExcluded), regexWrapper.windowLayout);
+        }
+        // endregion NagramMX
+        createGhostModeExclusionItem();
     }
+
+    // region NagramMX: Per-chat Ghost Mode exclusions
+    private void createGhostModeExclusionItem() {
+        long did = getDialogId();
+        if (did == 0 || did == getUserConfig().getClientUserId() || otherItem == null || otherItem.getPopupLayout() == null) {
+            return;
+        }
+        GhostModeExclusionPopupWrapper wrapper = new GhostModeExclusionPopupWrapper(
+                ProfileActivity.this,
+                otherItem.getPopupLayout().getSwipeBack(),
+                did,
+                getResourceProvider()
+        );
+        otherItem.addSwipeBackItem(R.drawable.icon_ghost, null, LocaleController.getString(R.string.GhostMode), wrapper.windowLayout);
+        if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+            SaveExclusionPopupWrapper saveWrapper = new SaveExclusionPopupWrapper(
+                    ProfileActivity.this,
+                    otherItem.getPopupLayout().getSwipeBack(),
+                    did,
+                    getResourceProvider()
+            );
+            otherItem.addSwipeBackItem(R.drawable.msg_delete, null, LocaleController.getString(R.string.SaveDeletedExclusionMenu), saveWrapper.windowLayout);
+        }
+    }
+    // endregion NagramMX
 
     private void setAutoDeleteHistory(int time, int action) {
         long did = getDialogId();

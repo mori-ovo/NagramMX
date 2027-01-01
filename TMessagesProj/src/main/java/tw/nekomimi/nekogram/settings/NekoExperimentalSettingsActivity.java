@@ -166,6 +166,44 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     private final AbstractConfigCell localeToDBCRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.localeToDBC));
     private final AbstractConfigCell divider3 = cellGroup.appendCell(new ConfigCellDivider());
 
+    // region NagramMX: AyuGram Anti-Delete & Message History
+    private final AbstractConfigCell headerAyuMx = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString(R.string.EnableSaveDeletedMessages)));
+    private final AbstractConfigCell enableSaveDeletedMessagesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnableSaveDeletedMessages()));
+    private final AbstractConfigCell enableSaveEditsHistoryRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnableSaveEditsHistory()));
+    private final AbstractConfigCell saveLocalLastSeenRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveLocalLastSeen()));
+    private final AbstractConfigCell messageSavingSaveMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMessageSavingSaveMedia()));
+    private final AbstractConfigCell saveDeletedMessageForBotRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBot()));
+    private final AbstractConfigCell saveDeletedMessageForBotUserRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBotUser()));
+    private final AbstractConfigCell translucentDeletedMessagesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getTranslucentDeletedMessages()));
+    private final AbstractConfigCell useDeletedIconRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseDeletedIcon()));
+    private final AbstractConfigCell useEditedIconRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseEditedIcon()));
+    private final AbstractConfigCell customDeletedMarkRow = cellGroup.appendCell(new ConfigCellTextInput(null, NaConfig.INSTANCE.getCustomDeletedMark(), LocaleController.getString(R.string.DeletedMessage), null));
+    private final AbstractConfigCell clearAyuDatabaseRow = cellGroup.appendCell(new ConfigCellText("ClearDeleted", () -> {
+        xyz.nextalone.nagram.mx.MxAyuBridge.clearAllAyuData(() -> {
+            org.telegram.ui.Components.BulletinFactory.of(this).createSuccessBulletin(LocaleController.getString(R.string.ClearDeleted)).show();
+        });
+    }));
+    private final AbstractConfigCell dividerAyuMx = cellGroup.appendCell(new ConfigCellDivider());
+
+    // region NagramMX: Custom AI Voice Transcription & Translator Increments
+    private final AbstractConfigCell headerTranscribeMx = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString(R.string.TranscribeProviderShort)));
+    private final AbstractConfigCell transcribeProviderRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getTranscribeProvider(), new String[]{
+            LocaleController.getString(R.string.TranscribeProviderAuto),
+            LocaleController.getString(R.string.TelegramPremium),
+            LocaleController.getString(R.string.TranscribeProviderWorkersAI),
+            LocaleController.getString(R.string.TranscribeProviderGemini),
+            LocaleController.getString(R.string.TranscribeProviderOpenAI),
+    }, null));
+    private final AbstractConfigCell transcribeCfCredsRow = cellGroup.appendCell(new ConfigCellText("CloudflareCredentials", () -> tw.nekomimi.nekogram.helpers.TranscribeHelper.showCfCredentialsDialog(this)));
+    private final AbstractConfigCell transcribeGeminiCredsRow = cellGroup.appendCell(new ConfigCellText("TranscribeProviderGemini", () -> tw.nekomimi.nekogram.helpers.TranscribeHelper.showGeminiApiKeyDialog(this)));
+    private final AbstractConfigCell transcribeOpenAiCredsRow = cellGroup.appendCell(new ConfigCellText("TranscribeProviderOpenAI", () -> tw.nekomimi.nekogram.helpers.TranscribeHelper.showOpenAiCredentialsDialog(this)));
+    private final AbstractConfigCell translatorKeepMarkdownRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getTranslatorKeepMarkdown()));
+    private final AbstractConfigCell keepTranslatorPreferencesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getKeepTranslatorPreferences()));
+    private final AbstractConfigCell showTranslateMessageLlmRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTranslateMessageLLM()));
+    private final AbstractConfigCell dividerTranscribeMx = cellGroup.appendCell(new ConfigCellDivider());
+    // endregion NagramMX
+    // endregion NagramMX
+
     private static final int INTENT_PICK_CUSTOM_EMOJI_PACK = 114;
     private static final int INTENT_PICK_EXTERNAL_STICKER_DIRECTORY = 514;
 

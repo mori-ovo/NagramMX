@@ -15487,6 +15487,14 @@ public class MessagesStorage extends BaseController {
     }
 
     private ArrayList<Long> markMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages, boolean deleteFiles, int mode, int threadMessageId) {
+        // region NagramMX: AyuGram anti-delete hook
+        if (mode == 0) {
+            xyz.nextalone.nagram.mx.MxAyuBridge.onMessagesDeleted(currentAccount, this, dialogId, messages);
+            if (xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDeletedMedia(currentAccount, dialogId)) {
+                deleteFiles = false;
+            }
+        }
+        // endregion NagramMX
         SQLiteCursor cursor = null;
         SQLitePreparedStatement state = null;
         try {
@@ -17279,6 +17287,9 @@ public class MessagesStorage extends BaseController {
                                     if (oldMessage.out && !message.out) {
                                         message.out = oldMessage.out;
                                     }
+                                    // region NagramMX: AyuGram edit history hook
+                                    xyz.nextalone.nagram.mx.MxAyuBridge.onMessageEdited(currentAccount, oldMessage, message);
+                                    // endregion NagramMX
                                     if (!sameMedia) {
                                         addFilesToDelete(oldMessage, filesToDelete, idsToDelete, namesToDelete, false);
                                     }

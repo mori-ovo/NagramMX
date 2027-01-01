@@ -492,6 +492,16 @@ public class ChatActivity extends BaseFragment implements
     public final static int nkbtn_sticker_copy = 2031;
     public final static int nkbtn_sticker_copy_png = 2032;
 
+    // region NagramMX: Custom menu IDs
+    public final static int nkbtn_bookmark = 2040;
+    public final static int nkbtn_bookmarks_manager = 2041;
+    public final static int nkbtn_view_edit_history = 2042;
+    public final static int nkbtn_view_deleted = 2043;
+    public final static int nkbtn_clear_deleted = 2044;
+    public final static int nkbtn_shadow_ban = 2045;
+    public final static int nkbtn_translate_llm = 2046;
+    // endregion NagramMX
+
 
     public int shareAlertDebugMode = DEBUG_SHARE_ALERT_MODE_NORMAL;
     public boolean shareAlertDebugTopicsSlowMotion;
@@ -47995,6 +48005,60 @@ public class ChatActivity extends BaseFragment implements
                 }, themeDelegate);
                 break;
             }
+            // region NagramMX: Bookmark toggle action
+            case nkbtn_bookmark: {
+                if (selectedObject != null) {
+                    int[] messageIds;
+                    if (selectedObjectGroup != null && selectedObjectGroup.messages != null && !selectedObjectGroup.messages.isEmpty()) {
+                        messageIds = new int[selectedObjectGroup.messages.size()];
+                        for (int i = 0; i < selectedObjectGroup.messages.size(); i++) {
+                            messageIds[i] = selectedObjectGroup.messages.get(i).getId();
+                        }
+                    } else {
+                        messageIds = new int[]{selectedObject.getId()};
+                    }
+                    long targetDialogId = selectedObject.getDialogId();
+                    xyz.nextalone.nagram.ToggleResult result = xyz.nextalone.nagram.helper.BookmarksHelper.toggleBookmarks(currentAccount, targetDialogId, messageIds);
+                    if (result == xyz.nextalone.nagram.ToggleResult.LIMIT_REACHED) {
+                        BulletinFactory.of(this).createSimpleBulletin(
+                                R.raw.error,
+                                LocaleController.formatString(R.string.BookmarksLimitReached, xyz.nextalone.nagram.helper.BookmarksHelper.MAX_PER_CHAT)
+                        ).show();
+                    } else if (result == xyz.nextalone.nagram.ToggleResult.ADDED) {
+                        BulletinFactory.of(this).createSimpleBulletin(
+                                R.raw.forward,
+                                AndroidUtilities.replaceTags(LocaleController.getString(R.string.BookmarkAdded)),
+                                LocaleController.getString(R.string.BookmarksManager),
+                                () -> presentFragment(new tw.nekomimi.nekogram.ui.BookmarksActivity(targetDialogId))
+                        ).show();
+                    } else {
+                        BulletinFactory.of(this).createSimpleBulletin(
+                                R.raw.ic_delete,
+                                AndroidUtilities.replaceTags(LocaleController.getString(R.string.BookmarkRemoved))
+                        ).show();
+                    }
+                }
+                break;
+            }
+            case nkbtn_bookmarks_manager: {
+                presentFragment(new tw.nekomimi.nekogram.ui.BookmarksActivity(dialog_id));
+                break;
+            }
+            case nkbtn_view_edit_history: {
+                if (selectedObject != null) {
+                    presentFragment(new com.radolyn.ayugram.ui.AyuMessageHistory(selectedObject));
+                }
+                break;
+            }
+            case nkbtn_view_deleted: {
+                presentFragment(new com.radolyn.ayugram.ui.AyuViewDeleted(dialog_id, mergeDialogId));
+                break;
+            }
+            case nkbtn_clear_deleted: {
+                com.radolyn.ayugram.messages.AyuMessagesController.getInstance().deleteCurrent(dialog_id, mergeDialogId, null);
+                break;
+            }
+            // endregion NagramMX
         }
     }
 
@@ -50342,6 +50406,30 @@ public class ChatActivity extends BaseFragment implements
                             icons.add(R.drawable.msg_saved);
                         }
                     }
+                    // region NagramMX: Add/Remove Bookmark menu item
+                    if (NaConfig.INSTANCE.getShowAddToBookmark().Bool() && selectedObject.getId() > 0) {
+                        boolean isBookmarked;
+                        if (selectedObjectGroup != null && selectedObjectGroup.messages != null && !selectedObjectGroup.messages.isEmpty()) {
+                            int[] ids = new int[selectedObjectGroup.messages.size()];
+                            for (int i = 0; i < selectedObjectGroup.messages.size(); i++) {
+                                ids[i] = selectedObjectGroup.messages.get(i).getId();
+                            }
+                            isBookmarked = xyz.nextalone.nagram.helper.BookmarksHelper.areAllBookmarked(currentAccount, selectedObject.getDialogId(), ids);
+                        } else {
+                            isBookmarked = xyz.nextalone.nagram.helper.BookmarksHelper.isBookmarked(currentAccount, selectedObject.getDialogId(), selectedObject.getId());
+                        }
+                        items.add(LocaleController.getString(isBookmarked ? R.string.RemoveBookmark : R.string.AddBookmark));
+                        options.add(nkbtn_bookmark);
+                        icons.add(R.drawable.msg_fave);
+                    }
+                    // region NagramMX: AyuGram Edit History menu item
+                    if (xyz.nextalone.nagram.mx.MxAyuBridge.hasEditHistory(currentAccount, selectedObject.getDialogId(), selectedObject.getId())) {
+                        items.add(LocaleController.getString(R.string.EditsHistoryTitle));
+                        options.add(nkbtn_view_edit_history);
+                        icons.add(R.drawable.msg_edit);
+                    }
+                    // endregion NagramMX
+                    // endregion NagramMX
                     boolean allowRepeat = currentUser != null
                             || (currentChat != null && ChatObject.canSendMessages(currentChat));
                     if (allowRepeat && NekoConfig.showRepeat.Bool() && !noforward && !(NaConfig.INSTANCE.getDisableRepeatInChannel().Bool() && isChannel())) {
