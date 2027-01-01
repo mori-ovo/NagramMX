@@ -283,6 +283,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.Random;
 
 import tw.nekomimi.nekogram.BackButtonMenuRecent;
+import tw.nekomimi.nekogram.ui.BookmarkManagerActivity;
 import tw.nekomimi.nekogram.settings.NekoGhostModeActivity;
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.utils.PrivacyUtil;
@@ -13982,6 +13983,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         io.addIf(NekoConfig.showGhostToggleInDrawer, R.drawable.icon_ghost, getString(R.string.GhostMode), () -> {
             presentFragment(new NekoGhostModeActivity());
         });
+        // region NagramMX: Bookmarks Manager entry
+        io.addIf(NaConfig.INSTANCE.getShowAddToBookmark().Bool() || !xyz.nextalone.nagram.helper.BookmarksHelper.getBookmarkedDialogsCounts(currentAccount).isEmpty(),
+                R.drawable.msg_fave, getString(R.string.BookmarksManager), () -> {
+            presentFragment(new BookmarkManagerActivity());
+        });
+        // endregion NagramMX
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
         }

@@ -841,6 +841,9 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
         addHideCompactRow(container, LocaleController.getString(R.string.Forward), new int[]{org.telegram.ui.ChatActivity.OPTION_FORWARD});
         addShowCompactRow(container, R.string.NoQuoteForward, () -> NaConfig.INSTANCE.getShowNoQuoteForward().Bool(), v -> NaConfig.INSTANCE.getShowNoQuoteForward().setConfigBool(v), org.telegram.ui.ChatActivity.nkbtn_forward_noquote);
         addShowCompactRow(container, R.string.AddToSavedMessages, () -> NekoConfig.showAddToSavedMessages.Bool(), v -> NekoConfig.showAddToSavedMessages.setConfigBool(v), org.telegram.ui.ChatActivity.nkbtn_savemessage);
+        // region NagramMX: Bookmark menu toggle
+        addShowCompactRow(container, R.string.AddBookmark, () -> NaConfig.INSTANCE.getShowAddToBookmark().Bool(), v -> NaConfig.INSTANCE.getShowAddToBookmark().setConfigBool(v), org.telegram.ui.ChatActivity.nkbtn_bookmark);
+        // endregion NagramMX
         addShowCompactRow(container, R.string.Repeat, () -> NekoConfig.showRepeat.Bool(), v -> NekoConfig.showRepeat.setConfigBool(v), org.telegram.ui.ChatActivity.nkbtn_repeat);
         addShowCompactRow(container, R.string.RepeatAsCopy, () -> NaConfig.INSTANCE.getShowRepeatAsCopy().Bool(), v -> NaConfig.INSTANCE.getShowRepeatAsCopy().setConfigBool(v), org.telegram.ui.ChatActivity.nkbtn_repeatascopy);
         addShowCompactRow(container, R.string.InvertReply, () -> NaConfig.INSTANCE.getShowInvertReply().Bool(), v -> NaConfig.INSTANCE.getShowInvertReply().setConfigBool(v), org.telegram.ui.ChatActivity.nkbtn_invertReply);
