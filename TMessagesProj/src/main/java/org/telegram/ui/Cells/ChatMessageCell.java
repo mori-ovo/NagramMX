@@ -1685,6 +1685,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public int signWidth;
     CharSequence currentTimeString;
     boolean drawEditedIcon;
+    // region NagramMX: AyuGram deleted indicator flags
+    boolean ayuDeleted;
+    boolean drawDeletedIcon;
+    // endregion NagramMX
     boolean drawTime = true;
     boolean forceNotDrawTime;
     private Paint drillHolePaint;
@@ -6336,7 +6340,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         mediaSpoilerRevealProgress = 0f;
         TLRPC.Message newReply = messageObject.hasValidReplyMessageObject() ? messageObject.replyMessageObject.messageOwner : null;
         boolean messageIdChanged = currentMessageObject == null || currentMessageObject.getId() != messageObject.getId();
-        boolean messageChanged = currentMessageObject != messageObject || messageObject.forceUpdate || (isRoundVideo && isPlayingRound != (MediaController.getInstance().isPlayingMessage(currentMessageObject) && delegate != null && !delegate.keyboardIsOpened()));
+        boolean messageChanged = currentMessageObject != messageObject || messageObject.forceUpdate || ayuDeleted != messageObject.isAyuDeleted() || (isRoundVideo && isPlayingRound != (MediaController.getInstance().isPlayingMessage(currentMessageObject) && delegate != null && !delegate.keyboardIsOpened()));
         boolean dataChanged = currentMessageObject != null && currentMessageObject.getId() == messageObject.getId() && lastSendState == MessageObject.MESSAGE_SEND_STATE_EDITING && messageObject.isSent() ||
                 currentMessageObject == messageObject && (isUserDataChanged() || photoNotSet) ||
                 lastPostAuthor != messageObject.messageOwner.post_author ||
@@ -15866,6 +15870,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         boolean[] needDrawEditedIcon = new boolean[1];
         timeString = timeString(currentMessageObject, messageObject, edited, currentMessagesGroup != null ? currentMessagesGroup.getMaxEditDate() : messageObject.messageOwner.edit_date, needDrawEditedIcon);
         drawEditedIcon = needDrawEditedIcon[0];
+        // region NagramMX: AyuGram deleted mark & icon state
+        ayuDeleted = currentMessageObject.isAyuDeleted();
+        drawDeletedIcon = false;
+        if (ayuDeleted) {
+            String customDeleted = NaConfig.INSTANCE.getCustomDeletedMark().String();
+            if (TextUtils.isEmpty(customDeleted) && NaConfig.INSTANCE.getUseDeletedIcon().Bool()) {
+                drawDeletedIcon = true;
+            } else {
+                String delLabel = TextUtils.isEmpty(customDeleted) ? getString(R.string.DeletedMessage) : customDeleted;
+                timeString = TextUtils.isEmpty(timeString) ? delLabel : (delLabel + " " + timeString);
+            }
+        }
+        // endregion NagramMX
         if (currentMessageObject.messageOwner.video_processing_pending) {
             timeString = formatString(R.string.ScheduledTimeApprox, timeString);
         }
@@ -15960,6 +15977,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             float drawableWidth = Theme.chat_editDrawable.getIntrinsicWidth() * Theme.chat_timePaint.getTextSize() / Theme.chat_editDrawable.getIntrinsicHeight();
             timeWidth += drawableWidth + dp(3);
         }
+        // region NagramMX: Reserve width for AyuGram deleted icon
+        if (drawDeletedIcon) {
+            Drawable delDrawable = TimeStringHelper.getDeletedDrawable();
+            if (delDrawable != null && delDrawable.getIntrinsicHeight() > 0) {
+                float drawableWidth = delDrawable.getIntrinsicWidth() * Theme.chat_timePaint.getTextSize() / delDrawable.getIntrinsicHeight();
+                timeWidth += drawableWidth + dp(3);
+            }
+        }
+        // endregion NagramMX
         if (messageObject.scheduled) {
             if (messageObject.isSendError()) {
                 timeWidth += dp(18);
@@ -16062,6 +16088,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     protected boolean checkNeedDrawShareButton(MessageObject messageObject) {
         if (NaConfig.INSTANCE.getHideSideShareButton().Bool()) return false;
+        // region NagramMX: Hide side share button for AyuGram deleted messages
+        if (currentMessageObject != null && currentMessageObject.isAyuDeleted()) return false;
+        // endregion NagramMX
         if (isReportChat) return false;
         if (currentMessageObject.deleted && !currentMessageObject.deletedByThanos) return false;
         if (currentMessageObject.isSponsored()) return false;
@@ -17762,9 +17791,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         final int restore = canvas.getSaveCount();
         int restoreToSponosoredAlpha = -1;
-        if (sponosoredAlpha != 255) {
-            restoreToSponosoredAlpha = canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), sponosoredAlpha);
+        // region NagramMX: Translucent rendering for AyuGram deleted messages
+        int effectiveAlpha = sponosoredAlpha;
+        if (currentMessageObject != null && currentMessageObject.isAyuDeleted() && NaConfig.INSTANCE.getTranslucentDeletedMessages().Bool()) {
+            effectiveAlpha = (int) (effectiveAlpha * 0.72f);
         }
+        if (effectiveAlpha != 255) {
+            restoreToSponosoredAlpha = canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), effectiveAlpha);
+        }
+        // endregion NagramMX
 
         setupTextColors();
 
@@ -22124,7 +22159,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 reactionsLayoutInBubble.draw(canvas, transitionParams.animateChangeProgress, null);
             }
 
-            if (ChatObject.isChannel(currentChat) && !currentChat.megagroup || (currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 || repliesLayout != null || isPinned || drawEditedIcon) {
+            if (ChatObject.isChannel(currentChat) && !currentChat.megagroup || (currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 || repliesLayout != null || isPinned || drawEditedIcon || drawDeletedIcon) {
                 additionalX += this.timeWidth - timeLayout.getLineWidth(0);
                 if (reactionsLayoutInBubble.isSmall && !reactionsLayoutInBubble.isEmpty) {
                     additionalX -= reactionsLayoutInBubble.width;
@@ -22197,7 +22232,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 reactionsLayoutInBubble.setScrimProgress(0, false);
                 reactionsLayoutInBubble.draw(canvas, transitionParams.animateChangeProgress, null);
             }
-            if (ChatObject.isChannel(currentChat) && !currentChat.megagroup || (currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 || (repliesLayout != null || transitionParams.animateReplies) || (isPinned || transitionParams.animatePinned) || drawEditedIcon) {
+            if (ChatObject.isChannel(currentChat) && !currentChat.megagroup || (currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 || (repliesLayout != null || transitionParams.animateReplies) || (isPinned || transitionParams.animatePinned) || drawEditedIcon || drawDeletedIcon) {
                 additionalX += timeWidth - timeLayout.getLineWidth(0);
                 if (reactionsLayoutInBubble.isSmall && !reactionsLayoutInBubble.isEmpty) {
                     additionalX -= reactionsLayoutInBubble.width;
@@ -22803,7 +22838,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (useScale) {
                 canvas.restore();
             }
-            if (drawEditedIcon && isPinned) {
+            if ((drawEditedIcon || drawDeletedIcon) && isPinned) {
                 offsetX += w + dp(3);
             }
             transitionParams.lastTimeXPinned = pinnedX;
@@ -22824,7 +22859,31 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             editedDrawable.draw(canvas);
             editedDrawable.setAlpha(255);
             editedDrawable.setColorFilter(null);
+            if (drawDeletedIcon && editedDrawable.getIntrinsicHeight() > 0) {
+                offsetX += editedDrawable.getIntrinsicWidth() * iconHeight / editedDrawable.getIntrinsicHeight() + dp(3);
+            }
         }
+        // region NagramMX: Draw AyuGram deleted icon next to timestamp
+        if (drawDeletedIcon) {
+            Drawable delDrawable = TimeStringHelper.getDeletedDrawable();
+            if (delDrawable != null) {
+                float delX = (transitionParams.shouldAnimateTimeX ? this.timeX : timeX) + offsetX;
+                if (currentMessagesGroup != null && currentMessagesGroup.transitionParams.backgroundChangeBounds) {
+                    delX += currentMessagesGroup.transitionParams.offsetRight;
+                }
+                if (transitionParams.animateBackgroundBoundsInner) {
+                    delX += animationOffsetX;
+                }
+                delDrawable.setColorFilter(new PorterDuffColorFilter(Theme.chat_timePaint.getColor(), PorterDuff.Mode.SRC_IN));
+                float iconHeight = Theme.chat_timePaint.getTextSize();
+                setDrawableBounds(delDrawable, delX, timeY, iconHeight);
+                delDrawable.setAlpha((int) (255 * alpha));
+                delDrawable.draw(canvas);
+                delDrawable.setAlpha(255);
+                delDrawable.setColorFilter(null);
+            }
+        }
+        // endregion NagramMX
     }
 
     private void drawStatusDrawable(Canvas canvas, boolean drawCheck1, boolean drawCheck2, boolean drawClock, boolean drawError, float alpha, boolean bigRadius, float timeYOffset, float layoutHeight, float progress, boolean moveCheck, boolean drawSelectionBackground) {

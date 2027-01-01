@@ -712,7 +712,7 @@ public abstract class AyuMessageUtils {
     }
 
     public static File decryptAndSaveMedia(String fileName, File encryptedFile, MessageObject messageObject) {
-        if (!NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+        if (!NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && !NaConfig.INSTANCE.getKeepDisappearingMedia().Bool()) {
             return null;
         }
         File AttachmentsDir = AyuMessagesController.attachmentsPath;

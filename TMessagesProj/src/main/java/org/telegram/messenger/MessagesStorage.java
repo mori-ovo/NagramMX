@@ -5573,6 +5573,15 @@ public class MessagesStorage extends BaseController {
                         message.readAttachPath(data, getUserConfig().clientUserId);
                         data.reuse();
                         if (message.media != null) {
+                            // region NagramMX: Archive and preserve disappearing media instead of wiping it locally
+                            message.id = cursor.intValue(1);
+                            message.date = cursor.intValue(2);
+                            message.dialog_id = cursor.longValue(3);
+                            xyz.nextalone.nagram.mx.MxAyuBridge.onDisappearingMediaExpiring(currentAccount, dialogId, message);
+                            if (xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDisappearingMedia()) {
+                                continue;
+                            }
+                            // endregion NagramMX
                             if (!addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, true)) {
                                 continue;
                             } else {

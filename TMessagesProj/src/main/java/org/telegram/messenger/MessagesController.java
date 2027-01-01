@@ -6548,11 +6548,15 @@ public class MessagesController extends BaseController implements NotificationCe
                         ArrayList<Integer> mids = taskMedia.valueAt(a);
                         if (checkViewer && viewerObject != null && viewerObject.currentAccount == currentAccount && viewerObject.getDialogId() == dialogId && mids.contains(viewerObject.getId())) {
                             final int id = viewerObject.getId();
-                            mids.remove((Integer) id);
-                            viewerObject.forceExpired = true;
-                            final long taskId = createDeleteShowOnceTask(dialogId, id);
-                            SecretMediaViewer.getInstance().setOnClose(() -> doDeleteShowOnceTask(taskId, dialogId, id));
-                            getNotificationCenter().postNotificationName(NotificationCenter.updateMessageMedia, viewerObject.messageOwner);
+                            // region NagramMX: Keep disappearing media active in viewer & chat
+                            if (!xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDisappearingMedia()) {
+                                mids.remove((Integer) id);
+                                viewerObject.forceExpired = true;
+                                final long taskId = createDeleteShowOnceTask(dialogId, id);
+                                SecretMediaViewer.getInstance().setOnClose(() -> doDeleteShowOnceTask(taskId, dialogId, id));
+                                getNotificationCenter().postNotificationName(NotificationCenter.updateMessageMedia, viewerObject.messageOwner);
+                            }
+                            // endregion NagramMX
                         }
                         if (!mids.isEmpty()) {
                             getMessagesStorage().emptyMessagesMedia(dialogId, mids);
@@ -7617,6 +7621,12 @@ public class MessagesController extends BaseController implements NotificationCe
         if ((messages == null || messages.isEmpty()) && taskId == 0) {
             return;
         }
+        // region NagramMX: Remove user-deleted AyuGram messages locally without sending invalid server requests
+        int ayuDeletedMessagesCount = 0;
+        if (!scheduled && !quickReplies && !welcomeMessages && taskId == 0) {
+            ayuDeletedMessagesCount = xyz.nextalone.nagram.mx.MxAyuBridge.handlePermittedAyuDeletes(currentAccount, dialogId, messages);
+        }
+        // endregion NagramMX
         ArrayList<Integer> toSend = null;
         long channelId;
         if (taskId == 0) {
@@ -7670,6 +7680,11 @@ public class MessagesController extends BaseController implements NotificationCe
         if (cacheOnly) {
             return;
         }
+        // region NagramMX: Skip network delete request if all messages were local AyuGram deleted records
+        if (messages != null && ayuDeletedMessagesCount > 0 && messages.size() == ayuDeletedMessagesCount) {
+            return;
+        }
+        // endregion NagramMX
 
         long newTaskId;
         if (scheduled) {
@@ -8401,6 +8416,11 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     protected void deleteDialog(long did, int first, int onlyHistory, int max_id, boolean revoke, TLRPC.InputPeer peer, long taskId) {
+        // region NagramMX: Block remote mutual history wipe (onlyHistory == 3)
+        if (xyz.nextalone.nagram.mx.MxAyuBridge.shouldBlockDialogClear(onlyHistory)) {
+            return;
+        }
+        // endregion NagramMX
         if (onlyHistory == 2) {
             if (did == getUserConfig().getClientUserId()) {
                 getSavedMessagesController().deleteAllDialogs();

@@ -1431,6 +1431,10 @@ public class ChatActivity extends BaseFragment implements
     private boolean isChannelBottomDiscussionView = false;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
+            // region NagramMX: AyuGram deleted message notifications
+            com.radolyn.ayugram.AyuConstants.MESSAGES_DELETED_NOTIFICATION,
+            com.radolyn.ayugram.AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION,
+            // endregion NagramMX
             NotificationCenter.messagesRead,
             NotificationCenter.threadMessagesRead,
             NotificationCenter.monoForumMessagesRead,
@@ -3250,6 +3254,10 @@ public class ChatActivity extends BaseFragment implements
             .add(NotificationCenter.didLoadSendAsPeers)
             .add(NotificationCenter.closeChatActivity)
             .add(NotificationCenter.messagesDeleted)
+            // region NagramMX: Observe AyuGram deleted notifications
+            .add(com.radolyn.ayugram.AyuConstants.MESSAGES_DELETED_NOTIFICATION)
+            .add(com.radolyn.ayugram.AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION)
+            // endregion NagramMX
             .add(NotificationCenter.historyCleared)
             .add(NotificationCenter.messageReceivedByServer)
             .add(NotificationCenter.messageReceivedByAck)
@@ -23068,6 +23076,25 @@ public class ChatActivity extends BaseFragment implements
         boolean isEnd = (Boolean) args[9];
         int loaded_max_id = (Integer) args[12];
         int loaded_mentions_count = chatWasReset ? 0 : (Integer) args[13];
+        // region NagramMX: Merge AyuGram deleted messages into chat history
+        if (chatMode == MODE_DEFAULT && !messArr.isEmpty() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+            android.util.Pair<Integer, Integer> minMax = com.radolyn.ayugram.proprietary.AyuHistoryHook.getMinAndMaxIds(messArr);
+            if (minMax.first <= minMax.second) {
+                xyz.nextalone.nagram.mx.MxAyuBridge.hookHistoryAsync(
+                        currentAccount,
+                        minMax.first,
+                        minMax.second,
+                        did,
+                        Math.max(count, 20),
+                        getTopicId(),
+                        load_type,
+                        isThreadChat() && !isTopic,
+                        threadMessageId,
+                        isTopic
+                );
+            }
+        }
+        // endregion NagramMX
 
         if (loaded_mentions_count < 0) {
             loaded_mentions_count *= -1;
@@ -24738,7 +24765,34 @@ public class ChatActivity extends BaseFragment implements
                 scheduleNowDialog.dismiss();
                 scheduleNowDialog = null;
             }
-            processDeletedMessages(markAsDeletedMessages, channelId, sent, !movedToScheduled);
+            // region NagramMX: Keep remotely deleted messages inline when anti-delete is enabled
+            ArrayList<Integer> messagesToRemove = markAsDeletedMessages;
+            if (chatMode == MODE_DEFAULT && !movedToScheduled && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()
+                    && (channelId == 0 || (currentChat != null && channelId == -dialog_id))) {
+                ArrayList<Integer> filteredToRemove = new ArrayList<>();
+                boolean markedAnyDeleted = false;
+                for (int a = 0; a < markAsDeletedMessages.size(); a++) {
+                    Integer msgId = markAsDeletedMessages.get(a);
+                    if (msgId == null) continue;
+                    MessageObject existing = messagesDict[0].get(msgId);
+                    if (xyz.nextalone.nagram.mx.MxAyuBridge.isDeletePermitted(dialog_id, msgId)
+                            || existing == null
+                            || !com.radolyn.ayugram.messages.AyuSavePreferences.saveDeletedMessageFor(currentAccount, dialog_id, existing.getFromChatId())) {
+                        filteredToRemove.add(msgId);
+                    } else if (existing.messageOwner != null && !existing.messageOwner.ayuDeleted) {
+                        existing.messageOwner.ayuDeleted = true;
+                        markedAnyDeleted = true;
+                    }
+                }
+                messagesToRemove = filteredToRemove;
+                if (markedAnyDeleted) {
+                    updateVisibleRows();
+                }
+            }
+            if (!messagesToRemove.isEmpty()) {
+                processDeletedMessages(messagesToRemove, channelId, sent, !movedToScheduled);
+            }
+            // endregion NagramMX
             if (movedToScheduled && chatMode != ChatActivity.MODE_SCHEDULED) {
                 getMessagesController().forceNoReload(dialog_id, ChatActivity.MODE_SCHEDULED);
                 openScheduledMessages(scheduledMessageId, true);
@@ -24773,6 +24827,30 @@ public class ChatActivity extends BaseFragment implements
                     removeSelfFromStack();
                 }
             }
+        } else if (id == com.radolyn.ayugram.AyuConstants.MESSAGES_DELETED_NOTIFICATION) {
+            // region NagramMX: Mark deleted messages inline on UI
+            long did = (Long) args[0];
+            if (did == dialog_id && args.length > 1 && args[1] instanceof ArrayList) {
+                @SuppressWarnings("unchecked")
+                ArrayList<Integer> deletedIds = (ArrayList<Integer>) args[1];
+                boolean changed = false;
+                for (int i = 0; i < deletedIds.size(); i++) {
+                    Integer mid = deletedIds.get(i);
+                    MessageObject obj = messagesDict[0].get(mid);
+                    if (obj != null && obj.messageOwner != null && !obj.messageOwner.ayuDeleted) {
+                        obj.messageOwner.ayuDeleted = true;
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    updateVisibleRows();
+                }
+            }
+            // endregion NagramMX
+        } else if (id == com.radolyn.ayugram.AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION) {
+            // region NagramMX: Refresh cells when deleted media finishes loading
+            updateVisibleRows();
+            // endregion NagramMX
         } else if (id == NotificationCenter.quickRepliesDeleted) {
             if (chatMode != MODE_QUICK_REPLIES) return;
             if ((Long) args[1] != getQuickReplyId()) return;

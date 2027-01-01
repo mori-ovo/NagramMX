@@ -1521,7 +1521,10 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
                     File file = messageObject.isLivePhoto() ? FileLoader.getInstance(currentAccount).getPathToAttach(document, null, true) : FileLoader.getInstance(currentAccount).getPathToMessage(messageObject.messageOwner);
                     File encryptedFile = new File(file.getAbsolutePath() + ".enc");
                     if (encryptedFile.exists()) {
-                        file = encryptedFile;
+                        // region NagramMX: Decrypt and persist disappearing video
+                        File decryptedFile = xyz.nextalone.nagram.mx.MxAyuBridge.decryptAndSaveSecretMedia(file.getName(), encryptedFile, messageObject);
+                        file = (decryptedFile != null && decryptedFile.exists() && decryptedFile.length() > 0) ? decryptedFile : encryptedFile;
+                        // endregion NagramMX
                     }
                     preparePlayer(file);
                 }
@@ -1532,7 +1535,14 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         } else {
             actionBar.setTitle(LocaleController.getString(R.string.DisappearingPhoto));
             TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(messageObject.photoThumbs, AndroidUtilities.getPhotoSize());
-            centerImage.setImage(ImageLocation.getForObject(sizeFull, messageObject.photoThumbsObject), null, currentThumb != null ? new BitmapDrawable(currentThumb.bitmap) : null, -1, null, messageObject, 2);
+            // region NagramMX: Decrypt and persist disappearing photo
+            File decryptedPhoto = xyz.nextalone.nagram.mx.MxAyuBridge.decryptAndSaveSecretPhoto(currentAccount, sizeFull, messageObject);
+            if (decryptedPhoto != null && decryptedPhoto.exists() && decryptedPhoto.length() > 0) {
+                centerImage.setImage(decryptedPhoto.getAbsolutePath(), null, currentThumb != null ? new BitmapDrawable(currentThumb.bitmap) : null, "jpg", 0);
+            } else {
+                centerImage.setImage(ImageLocation.getForObject(sizeFull, messageObject.photoThumbsObject), null, currentThumb != null ? new BitmapDrawable(currentThumb.bitmap) : null, -1, null, messageObject, 2);
+            }
+            // endregion NagramMX
 
             if (sizeFull != null) {
                 videoWidth = sizeFull.w;
@@ -1982,9 +1992,11 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             return false;
         }
 
-        if (ignoreDelete && byDelete) {
+        // region NagramMX: Keep disappearing media viewer open on TTL expiration
+        if ((ignoreDelete || xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDisappearingMedia()) && byDelete) {
             return false;
         }
+        // endregion NagramMX
 
         if (parentActivity != null) {
             AndroidUtilities.setLightNavigationBar(parentActivity, wasLightNavigationBar);

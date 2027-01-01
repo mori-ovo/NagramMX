@@ -7850,6 +7850,9 @@ public class AlertsCreator {
                             if (mergeDialogId != 0 && selectedMessage.messageOwner.peer_id != null && selectedMessage.messageOwner.peer_id.chat_id == -mergeDialogId) {
                                 thisDialogId = mergeDialogId;
                             }
+                            // region NagramMX: Permit user-initiated deletion
+                            xyz.nextalone.nagram.mx.MxAyuBridge.permitDelete(thisDialogId, ids);
+                            // endregion NagramMX
                             MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, thisDialogId, topicId, true, mode);
                         } else {
                             for (int a = 1; a >= 0; a--) {
@@ -7867,7 +7870,11 @@ public class AlertsCreator {
                                         }
                                     }
                                 }
-                                MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, (a == 1 && mergeDialogId != 0) ? mergeDialogId : thisDialogId, topicId, true, mode);
+                                // region NagramMX: Permit user-initiated batch deletion
+                                long targetDialogId = (a == 1 && mergeDialogId != 0) ? mergeDialogId : thisDialogId;
+                                xyz.nextalone.nagram.mx.MxAyuBridge.permitDelete(targetDialogId, ids);
+                                // endregion NagramMX
+                                MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, targetDialogId, topicId, true, mode);
                                 selectedMessages[a].clear();
                             }
                         }
@@ -8184,6 +8191,9 @@ public class AlertsCreator {
                     thisDialogId = mergeDialogId;
                 }
                 if (!ids.isEmpty()) {
+                    // region NagramMX: Permit user-initiated deletion
+                    xyz.nextalone.nagram.mx.MxAyuBridge.permitDelete(thisDialogId, ids);
+                    // endregion NagramMX
                     MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, thisDialogId, topicId, deleteForAll[0], mode);
                 }
                 for (MessageObject msg: ephemeralMessages) {
@@ -8205,7 +8215,11 @@ public class AlertsCreator {
                             }
                         }
                     }
-                    MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, (a == 1 && mergeDialogId != 0) ? mergeDialogId : thisDialogId, topicId, deleteForAll[0], mode);
+                    // region NagramMX: Permit user-initiated batch deletion
+                    long targetDialogId = (a == 1 && mergeDialogId != 0) ? mergeDialogId : thisDialogId;
+                    xyz.nextalone.nagram.mx.MxAyuBridge.permitDelete(targetDialogId, ids);
+                    // endregion NagramMX
+                    MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, targetDialogId, topicId, deleteForAll[0], mode);
                     selectedMessages[a].clear();
                 }
             }
