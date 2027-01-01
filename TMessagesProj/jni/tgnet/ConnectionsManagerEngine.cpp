@@ -269,8 +269,11 @@ void ConnectionsManager::engineFillEnvironment(MTEnvironment &environment, std::
     environment.app_version = engineString(strings.back());
     strings.push_back(currentSystemLangCode);
     environment.system_lang_code = engineString(strings.back());
-    strings.push_back("android");
+    // region NagramMX: Only send official lang_pack for whitelisted Telegram Android api_ids
+    bool isOfficialLangPackApi = (currentApiId == 4 || currentApiId == 5 || currentApiId == 6 || currentApiId == 21724);
+    strings.push_back(isOfficialLangPackApi ? "android" : "");
     environment.lang_pack = engineString(strings.back());
+    // endregion NagramMX
     strings.push_back(currentLangCode.empty() ? "en" : currentLangCode);
     environment.lang_code = engineString(strings.back());
     if (!proxyAddress.empty() && !proxySecret.empty()) {

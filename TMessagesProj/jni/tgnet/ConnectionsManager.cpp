@@ -3374,7 +3374,10 @@ std::unique_ptr<TLObject> ConnectionsManager::wrapInLayer(TLObject *object, Data
             request->api_id = currentApiId;
             request->app_version = currentAppVersion;
             request->lang_code = currentLangCode;
-            request->lang_pack = "android";
+            // region NagramMX: Only send official lang_pack for whitelisted Telegram Android api_ids to avoid 400 CONNECTION_LANG_PACK_INVALID on third-party api_ids
+            bool isOfficialLangPackApi = (currentApiId == 4 || currentApiId == 5 || currentApiId == 6 || currentApiId == 21724);
+            request->lang_pack = isOfficialLangPackApi ? "android" : "";
+            // endregion NagramMX
             request->system_lang_code = currentSystemLangCode;
 
 

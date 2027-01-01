@@ -33,6 +33,8 @@ public abstract class AyuHistoryHook {
         MessagesStorage storage = MessagesStorage.getInstance(currentAccount);
         MessagesController messagesController = MessagesController.getInstance(currentAccount);
         storage.getStorageQueue().postRunnable(() -> {
+            // region NagramMX: Isolate Room/AyuGram exceptions so storageQueue thread can never die
+            try {
             long clientUserId = UserConfig.getInstance(currentAccount).clientUserId;
             AyuMessagesController ayuController = AyuMessagesController.getInstance();
             LongSparseArray<TLRPC.TL_message> messagesById = new LongSparseArray<>();
@@ -178,6 +180,10 @@ public abstract class AyuHistoryHook {
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.didReceiveNewMessages, dialogId, messageObjects, false, 0);
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.replyMessagesDidLoad, dialogId, messageObjects, null);
             });
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            // endregion NagramMX
         });
     }
 

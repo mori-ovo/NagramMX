@@ -3547,7 +3547,11 @@ public class LocaleController {
                         applyLanguage(currentLocaleInfo, true, false, currentAccount);
                     }
                 });
+            // region NagramMX: Always reset loadingRemoteLanguages on RPC error
+            } else {
+                AndroidUtilities.runOnUIThread(() -> loadingRemoteLanguages = false);
             }
+            // endregion NagramMX
         }, ConnectionsManager.RequestFlagWithoutLogin);
     }
 
