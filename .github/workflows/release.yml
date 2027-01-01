@@ -15,6 +15,7 @@ on:
 jobs:
   build:
     name: Gradle Build
+    if: github.repository == 'NextAlone/Nagram'
     runs-on: ubuntu-latest
     env:
       CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"

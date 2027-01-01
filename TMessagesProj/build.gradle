@@ -235,6 +235,10 @@ dependencies {
     implementation "com.airbnb.android:lottie:6.4.1"
     // add for passkeys
     implementation "co.nstant.in:cbor:0.9"
+    // region NagramMX: AyuGram Room database
+    implementation "androidx.room:room-runtime:2.8.4"
+    annotationProcessor "androidx.room:room-compiler:2.8.4"
+    // endregion NagramMX
 
     testImplementation "junit:junit:4.13.2"
     testImplementation "androidx.test:core:1.5.0"
@@ -246,7 +250,7 @@ android {
     buildToolsVersion '36.0.0'
     ndkVersion rootProject.ext.ndkVersion // 27.2.12479018
 
-    defaultConfig.applicationId = "xyz.nextalone.nagram"
+    defaultConfig.applicationId = System.getenv("NAGRAMMX_APP_ID") ?: "xyz.nextalone.nagram.mx"
 
     sourceSets {
 
@@ -333,6 +337,14 @@ android {
         buildConfigField "int", "APP_ID", appId
         buildConfigField "String", "APP_HASH", "\"" + appHash + "\""
 
+        // region NagramMX: Room schema export for AyuDatabase
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += ["room.schemaLocation": "$projectDir/schemas".toString()]
+            }
+        }
+        // endregion NagramMX
+
         externalNativeBuild {
             cmake {
                 version '3.22.1'
@@ -385,7 +397,7 @@ android {
             debuggable true
             jniDebuggable true
             multiDexEnabled true
-            signingConfig signingConfigs.release
+            signingConfig (keystorePwd && alias && pwd) ? signingConfigs.release : signingConfigs.debug
         }
 
         release {
@@ -396,7 +408,7 @@ android {
             multiDexEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             matchingFallbacks = ["release", "debug"]
-            signingConfig signingConfigs.release
+            signingConfig (keystorePwd && alias && pwd) ? signingConfigs.release : signingConfigs.debug
         }
     }
 
@@ -431,7 +443,7 @@ android {
 androidComponents {
     onVariants(selector().all()) { variant ->
         variant.outputs.forEach { output ->
-            String first = String.format("Nagram-v%s(%s)", verName, verCode)
+            String first = String.format("NagramMX-v%s(%s)", verName, verCode)
             output.outputFileName.set(
                     output.outputFileName.get()
                             .replace("TMessagesProj", first)

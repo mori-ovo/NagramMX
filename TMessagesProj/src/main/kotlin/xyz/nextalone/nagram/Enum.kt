@@ -34,3 +34,11 @@ enum class StickerShape(val value: Int) {
     ROUNDED(1),
     MESSAGE(2)
 }
+
+// region NagramMX
+enum class ToggleResult {
+    ADDED,
+    REMOVED,
+    LIMIT_REACHED,
+}
+// endregion NagramMX

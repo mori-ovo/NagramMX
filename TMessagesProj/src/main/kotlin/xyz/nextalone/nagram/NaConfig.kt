@@ -1648,6 +1648,56 @@ object NaConfig {
             false
         )
 
+    // region NagramMX: Ported config items (Modules A, B, C, D, E)
+    // Module C: Bookmarks
+    val showAddToBookmark = addConfig("ShowAddToBookmark", ConfigItem.configTypeBool, false)
+
+    // Module D: Ghost Mode enhancements
+    val silentMessageByDefault = addConfig("SilentMessageByDefault", ConfigItem.configTypeBool, false)
+
+    // Module B: Regex filter & ShadowBan enhancements
+    val regexChatFiltersData = addConfig("RegexChatFiltersData", ConfigItem.configTypeString, "[]")
+    val regexFiltersExcludedDialogs = addConfig("RegexFiltersExcludedDialogs", ConfigItem.configTypeString, "[]")
+    val blockedChannelsData = addConfig("BlockedChannelsData", ConfigItem.configTypeString, "[]")
+    val customFilteredUsersData = addConfig("CustomFilteredUsersData", ConfigItem.configTypeString, "[]")
+    val hideReactions = addConfig("HideReactions", ConfigItem.configTypeBool, false)
+
+    // Module A: AyuGram anti-delete, edit history & local last seen
+    val enableSaveDeletedMessages = addConfig("EnableSaveDeletedMessages", ConfigItem.configTypeBool, false)
+    val enableSaveEditsHistory = addConfig("EnableSaveEditsHistory", ConfigItem.configTypeBool, false)
+    val saveLocalLastSeen = addConfig("SaveLocalLastSeen", ConfigItem.configTypeBool, false)
+    val messageSavingSaveMedia = addConfig("MessageSavingSaveMedia", ConfigItem.configTypeBool, true)
+    val saveMediaInPrivateChats = addConfig("SaveMediaInPrivateChats", ConfigItem.configTypeBool, true)
+    val saveMediaInPublicChannels = addConfig("SaveMediaInPublicChannels", ConfigItem.configTypeBool, true)
+    val saveMediaInPrivateChannels = addConfig("SaveMediaInPrivateChannels", ConfigItem.configTypeBool, true)
+    val saveMediaInPublicGroups = addConfig("SaveMediaInPublicGroups", ConfigItem.configTypeBool, true)
+    val saveMediaInPrivateGroups = addConfig("SaveMediaInPrivateGroups", ConfigItem.configTypeBool, true)
+    val saveDeletedMessageForBot = addConfig("SaveDeletedMessageForBot", ConfigItem.configTypeBool, false)
+    val saveDeletedMessageForBotUser = addConfig("SaveDeletedMessageForBotUser", ConfigItem.configTypeBool, false)
+    val customDeletedMark = addConfig("CustomDeletedMark", ConfigItem.configTypeString, "")
+    val translucentDeletedMessages = addConfig("TranslucentDeletedMessages", ConfigItem.configTypeBool, true)
+    val useDeletedIcon = addConfig("UseDeletedIcon", ConfigItem.configTypeBool, true)
+    val useEditedIcon = addConfig("UseEditedIcon", ConfigItem.configTypeBool, true)
+    val chatMenuItemViewDeleted = addConfig("ChatMenuItemViewDeleted", ConfigItem.configTypeBool, true)
+    val chatMenuItemClearDeleted = addConfig("ChatMenuItemClearDeleted", ConfigItem.configTypeBool, true)
+
+    // Module E: Custom AI transcription & translator increments
+    val transcribeProvider = addConfig("TranscribeProvider", ConfigItem.configTypeInt, 0)
+    val transcribeProviderCfAccountID = addConfig("TranscribeProviderCfAccountID", ConfigItem.configTypeString, "")
+    val transcribeProviderCfApiToken = addConfig("TranscribeProviderCfApiToken", ConfigItem.configTypeString, "")
+    val transcribeProviderGeminiApiKey = addConfig("TranscribeProviderGeminiApiKey", ConfigItem.configTypeString, "")
+    val transcribeProviderGeminiPrompt = addConfig("TranscribeProviderGeminiPrompt", ConfigItem.configTypeString, "")
+    val transcribeProviderOpenAiApiBase = addConfig("TranscribeProviderOpenAiApiBase", ConfigItem.configTypeString, "")
+    val transcribeProviderOpenAiModel = addConfig("TranscribeProviderOpenAiModel", ConfigItem.configTypeString, "")
+    val transcribeProviderOpenAiApiKey = addConfig("TranscribeProviderOpenAiApiKey", ConfigItem.configTypeString, "")
+    val transcribeProviderOpenAiPrompt = addConfig("TranscribeProviderOpenAiPrompt", ConfigItem.configTypeString, "")
+    val enableSeparateArticleTranslator = addConfig("EnableSeparateArticleTranslator", ConfigItem.configTypeBool, false)
+    val articleTranslationProvider = addConfig("ArticleTranslationProvider", ConfigItem.configTypeInt, 1)
+    val translatorKeepMarkdown = addConfig("TranslatorKeepMarkdown", ConfigItem.configTypeBool, true)
+    val keepTranslatorPreferences = addConfig("KeepTranslatorPreferences", ConfigItem.configTypeBool, false)
+    val showTranslateMessageLLM = addConfig("TranslateMessageLLM", ConfigItem.configTypeBool, false)
+    // endregion NagramMX
+
     private fun addConfig(
         k: String,
         t: Int,

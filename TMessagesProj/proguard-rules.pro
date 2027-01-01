@@ -147,3 +147,9 @@
 -keep class * implements com.google.gson.TypeAdapterFactory
 -keep class * implements com.google.gson.JsonSerializer
 -keep class * implements com.google.gson.JsonDeserializer
+
+# region NagramMX: AyuGram Room database & entities
+-keep class com.radolyn.ayugram.database.** { *; }
+-keep class * extends androidx.room.RoomDatabase
+-dontwarn androidx.room.paging.**
+# endregion NagramMX
