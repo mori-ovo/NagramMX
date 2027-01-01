@@ -26,7 +26,10 @@ import org.telegram.ui.Components.TranscribeButton;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
@@ -378,8 +381,208 @@ public class AyuFilter {
         if (selectedObject.translated || selectedObject.isRestrictedMessage) {
             messageTextToTranslate = null;
         }
+        // region NagramMX: Include inline keyboard button text in regex filter matching
+        CharSequence buttonsText = getInlineKeyboardText(selectedObject.messageOwner);
+        if (!TextUtils.isEmpty(buttonsText)) {
+            if (TextUtils.isEmpty(messageTextToTranslate)) {
+                return buttonsText;
+            }
+            return messageTextToTranslate + "\n" + buttonsText;
+        }
+        // endregion NagramMX
         return messageTextToTranslate;
     }
+
+    // region NagramMX: Inline keyboard text, excluded dialogs, ShadowBan & blocked channels
+    private static volatile HashSet<Long> excludedDialogs;
+    private static volatile HashSet<Long> customFilteredUsers;
+    private static volatile HashSet<Long> blockedChannels;
+    private static final Object mxLock = new Object();
+
+    private static CharSequence getInlineKeyboardText(TLRPC.Message message) {
+        if (message == null || !(message.reply_markup instanceof TLRPC.TL_replyInlineMarkup)) {
+            return null;
+        }
+        TLRPC.TL_replyInlineMarkup markup = (TLRPC.TL_replyInlineMarkup) message.reply_markup;
+        if (markup.rows == null || markup.rows.isEmpty()) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (TLRPC.TL_keyboardButtonRow row : markup.rows) {
+            if (row == null || row.buttons == null) continue;
+            for (TLRPC.KeyboardButton button : row.buttons) {
+                if (button != null && !TextUtils.isEmpty(button.text)) {
+                    if (sb.length() > 0) sb.append('\n');
+                    sb.append(button.text);
+                }
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : null;
+    }
+
+    private static HashSet<Long> loadLongSet(String raw) {
+        HashSet<Long> set = new HashSet<>();
+        if (TextUtils.isEmpty(raw)) return set;
+        try {
+            Long[] arr = new Gson().fromJson(raw, Long[].class);
+            if (arr != null) {
+                for (Long v : arr) {
+                    if (v != null && v != 0L) set.add(v);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return set;
+    }
+
+    private static String saveLongSet(Set<Long> set) {
+        return new Gson().toJson(new ArrayList<>(set));
+    }
+
+    public static Set<Long> getExcludedDialogs() {
+        if (excludedDialogs == null) {
+            synchronized (mxLock) {
+                if (excludedDialogs == null) {
+                    excludedDialogs = loadLongSet(NaConfig.INSTANCE.getRegexFiltersExcludedDialogs().String());
+                }
+            }
+        }
+        return Collections.unmodifiableSet(excludedDialogs);
+    }
+
+    public static boolean isDialogExcluded(long dialogId) {
+        return getExcludedDialogs().contains(Math.abs(dialogId)) || getExcludedDialogs().contains(dialogId);
+    }
+
+    public static void setDialogExcluded(long dialogId, boolean excluded) {
+        synchronized (mxLock) {
+            HashSet<Long> next = new HashSet<>(getExcludedDialogs());
+            long absId = Math.abs(dialogId);
+            if (excluded) {
+                next.add(absId);
+            } else {
+                next.remove(absId);
+                next.remove(dialogId);
+            }
+            excludedDialogs = next;
+            NaConfig.INSTANCE.getRegexFiltersExcludedDialogs().setConfigString(saveLongSet(next));
+            rebuildCache();
+        }
+    }
+
+    public static Set<Long> getCustomFilteredPeers() {
+        if (customFilteredUsers == null) {
+            synchronized (mxLock) {
+                if (customFilteredUsers == null) {
+                    customFilteredUsers = loadLongSet(NaConfig.INSTANCE.getCustomFilteredUsersData().String());
+                }
+            }
+        }
+        return Collections.unmodifiableSet(customFilteredUsers);
+    }
+
+    public static boolean isCustomFilteredPeer(long peerId) {
+        return peerId != 0L && getCustomFilteredPeers().contains(Math.abs(peerId));
+    }
+
+    public static void addCustomFilteredPeer(long peerId) {
+        if (peerId == 0L) return;
+        synchronized (mxLock) {
+            HashSet<Long> next = new HashSet<>(getCustomFilteredPeers());
+            next.add(Math.abs(peerId));
+            customFilteredUsers = next;
+            NaConfig.INSTANCE.getCustomFilteredUsersData().setConfigString(saveLongSet(next));
+            rebuildCache();
+        }
+    }
+
+    public static void removeCustomFilteredPeer(long peerId) {
+        synchronized (mxLock) {
+            HashSet<Long> next = new HashSet<>(getCustomFilteredPeers());
+            next.remove(Math.abs(peerId));
+            next.remove(peerId);
+            customFilteredUsers = next;
+            NaConfig.INSTANCE.getCustomFilteredUsersData().setConfigString(saveLongSet(next));
+            rebuildCache();
+        }
+    }
+
+    public static void clearCustomFilteredPeers() {
+        synchronized (mxLock) {
+            customFilteredUsers = new HashSet<>();
+            NaConfig.INSTANCE.getCustomFilteredUsersData().setConfigString("[]");
+            rebuildCache();
+        }
+    }
+
+    public static Set<Long> getBlockedChannels() {
+        if (blockedChannels == null) {
+            synchronized (mxLock) {
+                if (blockedChannels == null) {
+                    blockedChannels = loadLongSet(NaConfig.INSTANCE.getBlockedChannelsData().String());
+                }
+            }
+        }
+        return Collections.unmodifiableSet(blockedChannels);
+    }
+
+    public static boolean isBlockedChannel(long channelId) {
+        return channelId != 0L && getBlockedChannels().contains(Math.abs(channelId));
+    }
+
+    public static void addBlockedChannel(long channelId) {
+        if (channelId == 0L) return;
+        synchronized (mxLock) {
+            HashSet<Long> next = new HashSet<>(getBlockedChannels());
+            next.add(Math.abs(channelId));
+            blockedChannels = next;
+            NaConfig.INSTANCE.getBlockedChannelsData().setConfigString(saveLongSet(next));
+            rebuildCache();
+        }
+    }
+
+    public static void removeBlockedChannel(long channelId) {
+        synchronized (mxLock) {
+            HashSet<Long> next = new HashSet<>(getBlockedChannels());
+            next.remove(Math.abs(channelId));
+            next.remove(channelId);
+            blockedChannels = next;
+            NaConfig.INSTANCE.getBlockedChannelsData().setConfigString(saveLongSet(next));
+            rebuildCache();
+        }
+    }
+
+    public static void clearBlockedChannels() {
+        synchronized (mxLock) {
+            blockedChannels = new HashSet<>();
+            NaConfig.INSTANCE.getBlockedChannelsData().setConfigString("[]");
+            rebuildCache();
+        }
+    }
+
+    public static boolean isSenderShadowBanned(MessageObject msg) {
+        if (msg == null || msg.messageOwner == null) {
+            return false;
+        }
+        long fromId = msg.getFromChatId();
+        if (fromId > 0L) {
+            return isCustomFilteredPeer(fromId);
+        } else if (fromId < 0L) {
+            return isBlockedChannel(-fromId);
+        }
+        return false;
+    }
+
+    public static void resetMxCachesForTests() {
+        synchronized (mxLock) {
+            excludedDialogs = null;
+            customFilteredUsers = null;
+            blockedChannels = null;
+            filterModels = null;
+            filteredCache = null;
+        }
+    }
+    // endregion NagramMX
 
     private static CharSequence getMessageCaption(MessageObject messageObject, MessageObject.GroupedMessages group) {
         String restrictionReason = MessagesController.getInstance(UserConfig.selectedAccount).getRestrictionReason(messageObject.messageOwner.restriction_reason);
@@ -541,11 +744,21 @@ public class AyuFilter {
     }
 
     public static boolean isFiltered(MessageObject msg, MessageObject.GroupedMessages group) {
-        if (!NaConfig.INSTANCE.getRegexFiltersEnabled().Bool()) {
+        if (msg == null) {
             return false;
         }
 
-        if (msg == null) {
+        // region NagramMX: ShadowBan & per-chat exclusion check
+        if (isSenderShadowBanned(msg)) {
+            return true;
+        }
+        long dialogId = msg.getDialogId();
+        if (isDialogExcluded(dialogId)) {
+            return false;
+        }
+        // endregion NagramMX
+
+        if (!NaConfig.INSTANCE.getRegexFiltersEnabled().Bool()) {
             return false;
         }
 
@@ -555,7 +768,6 @@ public class AyuFilter {
 
         Boolean res;
 
-        long dialogId = msg.getDialogId();
         var cached = filteredCache.get(dialogId);
         if (cached != null) {
             res = cached.get(msg.getId());

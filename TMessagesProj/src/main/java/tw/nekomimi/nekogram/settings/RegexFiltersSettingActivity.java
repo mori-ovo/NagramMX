@@ -26,6 +26,7 @@ import org.telegram.ui.Cells.TextCheckCell;
 
 import java.util.ArrayList;
 
+import tw.nekomimi.nekogram.filters.ShadowBanListActivity;
 import tw.nekomimi.nekogram.helpers.AyuFilter;
 import tw.nekomimi.nekogram.ui.RegexFilterEditActivity;
 import tw.nekomimi.nekogram.ui.RegexFilterPopup;
@@ -35,6 +36,8 @@ public class RegexFiltersSettingActivity extends BaseNekoSettingsActivity {
 
     private int filtersHeaderRow;
     private int headerDividerRow;
+    private int shadowBanRow;
+    private int excludeDialogRow;
     private int addFilterBtnRow;
     // .. filters
 
@@ -54,7 +57,8 @@ public class RegexFiltersSettingActivity extends BaseNekoSettingsActivity {
 
         filtersHeaderRow = rowCount++;
         headerDividerRow = rowCount++;
-
+        shadowBanRow = dialogId == 0L ? rowCount++ : -1;
+        excludeDialogRow = dialogId != 0L ? rowCount++ : -1;
         addFilterBtnRow = rowCount++;
 
         var filters = AyuFilter.getRegexFilters();
@@ -89,6 +93,12 @@ public class RegexFiltersSettingActivity extends BaseNekoSettingsActivity {
                 filterModel.setEnabled(enabled, dialogId);
                 AyuFilter.saveFilter(filterModels);
             }
+        } else if (position == shadowBanRow) {
+            presentFragment(new ShadowBanListActivity());
+        } else if (position == excludeDialogRow) {
+            boolean next = !AyuFilter.isDialogExcluded(dialogId);
+            AyuFilter.setDialogExcluded(dialogId, next);
+            ((TextCheckCell) view).setChecked(next);
         } else if (position == addFilterBtnRow) {
             presentFragment(new RegexFilterEditActivity());
         }
@@ -127,14 +137,18 @@ public class RegexFiltersSettingActivity extends BaseNekoSettingsActivity {
                     break;
                 case TYPE_CHECK:
                     TextCheckCell textCheckCell = (TextCheckCell) holder.itemView;
-                    if (position > addFilterBtnRow) {
+                    if (position == excludeDialogRow) {
+                        textCheckCell.setTextAndCheck(LocaleController.getString(R.string.SaveDeletedExcluded), AyuFilter.isDialogExcluded(dialogId), divider);
+                    } else if (position > addFilterBtnRow) {
                         AyuFilter.FilterModel filterModel = AyuFilter.getRegexFilters().get(position - addFilterBtnRow - 1);
                         textCheckCell.setTextAndCheck(filterModel.regex, filterModel.isEnabled(dialogId), divider);
                     }
                     break;
                 case TYPE_TEXT:
                     TextCell textCell = (TextCell) holder.itemView;
-                    if (position == addFilterBtnRow) {
+                    if (position == shadowBanRow) {
+                        textCell.setTextAndIcon(LocaleController.getString(R.string.ShadowBan), R.drawable.msg_block, divider);
+                    } else if (position == addFilterBtnRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.RegexFiltersAdd), R.drawable.msg_add, divider);
                     }
                     break;
@@ -157,7 +171,7 @@ public class RegexFiltersSettingActivity extends BaseNekoSettingsActivity {
                     position == filtersHeaderRow
             ) {
                 return TYPE_HEADER;
-            } else if (position == addFilterBtnRow) {
+            } else if (position == addFilterBtnRow || position == shadowBanRow) {
                 return TYPE_TEXT;
             }
             return TYPE_CHECK;
