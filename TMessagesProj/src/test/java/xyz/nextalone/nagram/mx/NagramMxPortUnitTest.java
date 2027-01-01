@@ -156,4 +156,24 @@ public class NagramMxPortUnitTest {
         assertTrue(java.lang.reflect.Modifier.isStatic(method.getModifiers()));
         assertEquals(boolean.class, method.getReturnType());
     }
+
+    @Test
+    public void namespaceLocalizationUtilsGeneratesMxAssetsForEnAndZh() {
+        assertEquals(
+                "localization_en_mx.bin",
+                org.telegram.localization.NamespaceLocalizationUtils.getLocalizationAssetMx(java.util.Locale.ENGLISH)
+        );
+        assertEquals(
+                "localization_zh_cn_mx.bin",
+                org.telegram.localization.NamespaceLocalizationUtils.getLocalizationAssetMx(java.util.Locale.SIMPLIFIED_CHINESE)
+        );
+        assertEquals(
+                "localization_zh_tw_mx.bin",
+                org.telegram.localization.NamespaceLocalizationUtils.getLocalizationAssetMx(java.util.Locale.TRADITIONAL_CHINESE)
+        );
+        assertEquals(
+                "localization_en_mx.bin",
+                org.telegram.localization.NamespaceLocalizationUtils.getLocalizationAssetMx(java.util.Locale.JAPANESE)
+        );
+    }
 }

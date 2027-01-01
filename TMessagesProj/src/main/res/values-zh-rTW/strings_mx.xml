@@ -320,6 +320,7 @@
     <string name="ImportAyuDB">匯入資料庫</string>
     <string name="ImportAyuDBAlert">目前的訊息資料庫將被取代。匯入後應用程式將重新啟動。</string>
     <string name="DisableSwipeToNext">停用滑動到下一個</string>
+    <string name="ForceFontWeightFallback">強制字體粗細回退</string>
     <string name="RegexFiltersExcluded">篩選排除</string>
     <string name="RegexFiltersSubMenuDescription">將此對話排除在正則訊息篩選之外。</string>
     <string name="EditsHistoryTitle">編輯歷史</string>

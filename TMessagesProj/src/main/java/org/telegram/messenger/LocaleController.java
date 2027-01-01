@@ -4926,7 +4926,10 @@ public class LocaleController {
         for (String asset : new String[] {
                 NamespaceLocalizationUtils.getLocalizationAssetNa(currentLocale),
                 NamespaceLocalizationUtils.getLocalizationAssetNeko(currentLocale),
-                NamespaceLocalizationUtils.getLocalizationAssetNekox(currentLocale)
+                NamespaceLocalizationUtils.getLocalizationAssetNekox(currentLocale),
+                // region NagramMX
+                NamespaceLocalizationUtils.getLocalizationAssetMx(currentLocale)
+                // endregion NagramMX
         }) {
             if (asset != null) {
                 builder.addResLocalization(ApplicationLoader.applicationContext, asset);
