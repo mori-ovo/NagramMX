@@ -8826,9 +8826,8 @@ public class MessagesStorage extends BaseController {
         return ref.get();
     }
 
-    // region NagramMX: Expose storageQueue-safe direct getter for Thin-Hook bridges
+    // region NagramMX: Expose storageQueue-safe direct getter and attachPath persister for Thin-Hook bridges
     public TLRPC.Message getMessageInternal(long dialogId, long msgId) {
-    // endregion NagramMX
         SQLiteCursor cursor = null;
         TLRPC.Message result = null;
         try {
@@ -8856,6 +8855,37 @@ public class MessagesStorage extends BaseController {
         }
         return result;
     }
+
+    public void updateMessageAttachPath(long dialogId, int mid, String attachPath) {
+        if (TextUtils.isEmpty(attachPath) || mid == 0) {
+            return;
+        }
+        storageQueue.postRunnable(() -> {
+            SQLitePreparedStatement state = null;
+            try {
+                TLRPC.Message existing = getMessageInternal(dialogId, mid);
+                if (existing == null || TextUtils.equals(existing.attachPath, attachPath)) {
+                    return;
+                }
+                existing.attachPath = attachPath;
+                NativeByteBuffer data = new NativeByteBuffer(existing.getObjectSize());
+                existing.serializeToStream(data);
+                state = database.executeFast("UPDATE messages_v2 SET data = ? WHERE mid = ? AND uid = ?");
+                state.bindByteBuffer(1, data);
+                state.bindInteger(2, mid);
+                state.bindLong(3, dialogId);
+                state.step();
+                data.reuse();
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (state != null) {
+                    state.dispose();
+                }
+            }
+        });
+    }
+    // endregion NagramMX
 
 
 
@@ -17289,7 +17319,10 @@ public class MessagesStorage extends BaseController {
                                     if (oldMessage.out && !message.out) {
                                         message.out = oldMessage.out;
                                     }
-                                    // region NagramMX: AyuGram edit history hook
+                                    // region NagramMX: Preserve disappearing media against server expiration updates & record edit history
+                                    if (xyz.nextalone.nagram.mx.MxAyuBridge.preserveDisappearingMediaIfExpired(oldMessage, message)) {
+                                        sameMedia = true;
+                                    }
                                     xyz.nextalone.nagram.mx.MxAyuBridge.onMessageEdited(currentAccount, oldMessage, message);
                                     // endregion NagramMX
                                     if (!sameMedia) {
@@ -17328,6 +17361,16 @@ public class MessagesStorage extends BaseController {
                                 continue;
                             }
                         }
+                        // region NagramMX: Preserve disappearing media & attachPath on history reloads from server
+                        if (load_type != -2 && xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDisappearingMedia()
+                                && (xyz.nextalone.nagram.mx.MxAyuBridge.isExpiredDisappearingMedia(message)
+                                || (message.media != null && message.media.ttl_seconds != 0 && TextUtils.isEmpty(message.attachPath)))) {
+                            TLRPC.Message existingLocal = getMessageInternal(MessageObject.getDialogId(message), message.id);
+                            if (existingLocal != null) {
+                                xyz.nextalone.nagram.mx.MxAyuBridge.preserveDisappearingMediaIfExpired(existingLocal, message);
+                            }
+                        }
+                        // endregion NagramMX
 
                         if (a == 0 && createDialog) {
                             int pinned = 0;

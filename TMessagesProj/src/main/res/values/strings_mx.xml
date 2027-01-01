@@ -344,4 +344,6 @@
     <string name="LLMModel">Model</string>
     <string name="KeepDisappearingMedia">Keep Disappearing Media</string>
     <string name="KeepDisappearingMediaDesc">Auto-decrypt and prevent self-destructing photos/videos from expiring locally.</string>
+    <string name="DestroyRemoteSecretMedia">Destroy sender\'s disappearing media</string>
+    <string name="DestroyRemoteSecretMediaSent">Normal view signal sent — sender\'s disappearing media will expire while kept locally.</string>
 </resources>

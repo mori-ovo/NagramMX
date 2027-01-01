@@ -85,11 +85,22 @@ public class TranscribeHelper {
 
     private static final String OPENAI_COMPATIBLE_DEFAULT_PROMPT = GEMINI_PROMPT;
 
+    // region NagramMX: Only hijack TRANSCRIBE_AUTO when at least one external AI provider is configured
+    public static boolean hasAnyConfiguredProvider() {
+        boolean hasCf = !TextUtils.isEmpty(NaConfig.INSTANCE.getTranscribeProviderCfAccountID().String())
+                && !TextUtils.isEmpty(NaConfig.INSTANCE.getTranscribeProviderCfApiToken().String());
+        boolean hasGemini = !TextUtils.isEmpty(NaConfig.INSTANCE.getTranscribeProviderGeminiApiKey().String());
+        boolean hasOpenAi = !TextUtils.isEmpty(NaConfig.INSTANCE.getTranscribeProviderOpenAiApiBase().String())
+                && !TextUtils.isEmpty(NaConfig.INSTANCE.getTranscribeProviderOpenAiApiKey().String());
+        return hasCf || hasGemini || hasOpenAi;
+    }
+
     public static boolean useTranscribeAI(int account) {
         int provider = NaConfig.INSTANCE.getTranscribeProvider().Int();
         return provider == TRANSCRIBE_WORKERSAI || provider == TRANSCRIBE_GEMINI || provider == TRANSCRIBE_OPENAI ||
-                (!UserConfig.getInstance(account).isPremium() && provider == TRANSCRIBE_AUTO);
+                (!UserConfig.getInstance(account).isPremium() && provider == TRANSCRIBE_AUTO && hasAnyConfiguredProvider());
     }
+    // endregion NagramMX
 
     private static EditTextBoldCursor createAndSetupEditText(Context context, Theme.ResourcesProvider resourcesProvider, String initialText, String hintText, int imeOptions, boolean requestFocus) {
         var editText = new EditTextBoldCursor(context) {

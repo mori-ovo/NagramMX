@@ -1514,20 +1514,25 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             } else {
                 playerRetryPlayCount = 1;
                 actionBar.setTitle(LocaleController.getString(R.string.DisappearingVideo));
-                File f = new File(messageObject.messageOwner.attachPath);
-                if (f.exists()) {
-                    preparePlayer(f);
+                // region NagramMX: Open persisted/decrypted disappearing video offline without network spinner
+                File resolvedVideo = xyz.nextalone.nagram.mx.MxAyuBridge.resolveOrSaveSecretVideo(currentAccount, messageObject);
+                if (resolvedVideo != null && resolvedVideo.exists() && resolvedVideo.length() > 0) {
+                    preparePlayer(resolvedVideo);
                 } else {
-                    File file = messageObject.isLivePhoto() ? FileLoader.getInstance(currentAccount).getPathToAttach(document, null, true) : FileLoader.getInstance(currentAccount).getPathToMessage(messageObject.messageOwner);
-                    File encryptedFile = new File(file.getAbsolutePath() + ".enc");
-                    if (encryptedFile.exists()) {
-                        // region NagramMX: Decrypt and persist disappearing video
-                        File decryptedFile = xyz.nextalone.nagram.mx.MxAyuBridge.decryptAndSaveSecretMedia(file.getName(), encryptedFile, messageObject);
-                        file = (decryptedFile != null && decryptedFile.exists() && decryptedFile.length() > 0) ? decryptedFile : encryptedFile;
-                        // endregion NagramMX
+                    File f = new File(messageObject.messageOwner.attachPath);
+                    if (f.exists()) {
+                        preparePlayer(f);
+                    } else {
+                        File file = messageObject.isLivePhoto() ? FileLoader.getInstance(currentAccount).getPathToAttach(document, null, true) : FileLoader.getInstance(currentAccount).getPathToMessage(messageObject.messageOwner);
+                        File encryptedFile = new File(file.getAbsolutePath() + ".enc");
+                        if (encryptedFile.exists()) {
+                            File decryptedFile = xyz.nextalone.nagram.mx.MxAyuBridge.decryptAndSaveSecretMedia(file.getName(), encryptedFile, messageObject);
+                            file = (decryptedFile != null && decryptedFile.exists() && decryptedFile.length() > 0) ? decryptedFile : encryptedFile;
+                        }
+                        preparePlayer(file);
                     }
-                    preparePlayer(file);
                 }
+                // endregion NagramMX
                 isVideo = true;
                 seekbarContainer.setVisibility(View.VISIBLE);
                 centerImage.setImage(null, null, currentThumb != null ? new BitmapDrawable(currentThumb.bitmap) : null, -1, null, messageObject, 2);
@@ -1535,8 +1540,8 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         } else {
             actionBar.setTitle(LocaleController.getString(R.string.DisappearingPhoto));
             TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(messageObject.photoThumbs, AndroidUtilities.getPhotoSize());
-            // region NagramMX: Decrypt and persist disappearing photo
-            File decryptedPhoto = xyz.nextalone.nagram.mx.MxAyuBridge.decryptAndSaveSecretPhoto(currentAccount, sizeFull, messageObject);
+            // region NagramMX: Open persisted/decrypted disappearing photo offline without network spinner
+            File decryptedPhoto = xyz.nextalone.nagram.mx.MxAyuBridge.resolveOrSaveSecretPhoto(currentAccount, sizeFull, messageObject);
             if (decryptedPhoto != null && decryptedPhoto.exists() && decryptedPhoto.length() > 0) {
                 centerImage.setImage(decryptedPhoto.getAbsolutePath(), null, currentThumb != null ? new BitmapDrawable(currentThumb.bitmap) : null, "jpg", 0);
             } else {

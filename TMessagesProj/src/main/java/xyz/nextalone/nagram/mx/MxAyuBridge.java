@@ -139,6 +139,104 @@ public final class MxAyuBridge {
         return 0;
     }
 
+    private static void bindPersistedAttachPath(int accountId, MessageObject messageObject, File savedFile) {
+        if (messageObject == null || messageObject.messageOwner == null || savedFile == null || !savedFile.exists() || savedFile.length() == 0) {
+            return;
+        }
+        String path = savedFile.getAbsolutePath();
+        messageObject.messageOwner.attachPath = path;
+        messageObject.attachPathExists = true;
+        long dialogId = messageObject.getDialogId();
+        int msgId = messageObject.getId();
+        if (msgId != 0) {
+            MessagesStorage.getInstance(accountId).updateMessageAttachPath(dialogId, msgId, path);
+        }
+    }
+
+    public static File resolveOrSaveSecretVideo(int accountId, MessageObject messageObject) {
+        if (messageObject == null || messageObject.messageOwner == null) {
+            return null;
+        }
+        try {
+            if (!android.text.TextUtils.isEmpty(messageObject.messageOwner.attachPath)) {
+                File attach = new File(messageObject.messageOwner.attachPath);
+                if (attach.exists() && attach.length() > 0) {
+                    messageObject.attachPathExists = true;
+                    return attach;
+                }
+            }
+            TLRPC.Document document = messageObject.getDocument();
+            FileLoader loader = FileLoader.getInstance(accountId);
+            File file = (document != null && messageObject.isLivePhoto())
+                    ? loader.getPathToAttach(document, null, true)
+                    : loader.getPathToMessage(messageObject.messageOwner);
+            String baseName = file != null ? file.getName() : null;
+            File existing = AyuMessageUtils.findSavedSecretMedia(baseName, messageObject);
+            if (existing != null && existing.exists() && existing.length() > 0) {
+                bindPersistedAttachPath(accountId, messageObject, existing);
+                return existing;
+            }
+            if (!shouldKeepDisappearingMedia() || file == null) {
+                return null;
+            }
+            File saved = null;
+            File encryptedFile = new File(file.getAbsolutePath() + ".enc");
+            if (encryptedFile.exists() && encryptedFile.length() > 0) {
+                saved = AyuMessageUtils.decryptAndSaveMedia(file.getName(), encryptedFile, messageObject);
+            } else if (file.exists() && file.length() > 0) {
+                saved = AyuMessageUtils.copyAndSaveSecretMedia(file.getName(), file, messageObject);
+            }
+            if (saved != null && saved.exists() && saved.length() > 0) {
+                bindPersistedAttachPath(accountId, messageObject, saved);
+                onDisappearingMediaExpiring(accountId, messageObject.getDialogId(), messageObject.messageOwner);
+                return saved;
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+        return null;
+    }
+
+    public static File resolveOrSaveSecretPhoto(int accountId, TLRPC.PhotoSize sizeFull, MessageObject messageObject) {
+        if (messageObject == null || messageObject.messageOwner == null) {
+            return null;
+        }
+        try {
+            if (!android.text.TextUtils.isEmpty(messageObject.messageOwner.attachPath)) {
+                File attach = new File(messageObject.messageOwner.attachPath);
+                if (attach.exists() && attach.length() > 0) {
+                    messageObject.attachPathExists = true;
+                    return attach;
+                }
+            }
+            File photoFile = sizeFull != null ? FileLoader.getInstance(accountId).getPathToAttach(sizeFull, true) : null;
+            String baseName = photoFile != null ? photoFile.getName() : null;
+            File existing = AyuMessageUtils.findSavedSecretMedia(baseName, messageObject);
+            if (existing != null && existing.exists() && existing.length() > 0) {
+                bindPersistedAttachPath(accountId, messageObject, existing);
+                return existing;
+            }
+            if (!shouldKeepDisappearingMedia() || photoFile == null) {
+                return null;
+            }
+            File saved = null;
+            File encryptedPhotoFile = new File(photoFile.getAbsolutePath() + ".enc");
+            if (encryptedPhotoFile.exists() && encryptedPhotoFile.length() > 0) {
+                saved = AyuMessageUtils.decryptAndSaveMedia(photoFile.getName(), encryptedPhotoFile, messageObject);
+            } else if (photoFile.exists() && photoFile.length() > 0) {
+                saved = AyuMessageUtils.copyAndSaveSecretMedia(photoFile.getName(), photoFile, messageObject);
+            }
+            if (saved != null && saved.exists() && saved.length() > 0) {
+                bindPersistedAttachPath(accountId, messageObject, saved);
+                onDisappearingMediaExpiring(accountId, messageObject.getDialogId(), messageObject.messageOwner);
+                return saved;
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+        return null;
+    }
+
     public static File decryptAndSaveSecretMedia(String fileName, File encryptedFile, MessageObject messageObject) {
         if (!shouldKeepDisappearingMedia() || encryptedFile == null || !encryptedFile.exists()) {
             return null;
@@ -152,22 +250,138 @@ public final class MxAyuBridge {
     }
 
     public static File decryptAndSaveSecretPhoto(int accountId, TLRPC.PhotoSize sizeFull, MessageObject messageObject) {
-        if (!shouldKeepDisappearingMedia() || sizeFull == null) {
-            return null;
+        return resolveOrSaveSecretPhoto(accountId, sizeFull, messageObject);
+    }
+
+    public static boolean isExpiredDisappearingMedia(TLRPC.Message message) {
+        if (message == null || message.media == null) {
+            return false;
+        }
+        TLRPC.MessageMedia media = message.media;
+        if (media instanceof TLRPC.TL_messageMediaEmpty) {
+            return true;
+        }
+        if (media.ttl_seconds != 0) {
+            if (media instanceof TLRPC.TL_messageMediaPhoto) {
+                return media.photo == null || media.photo instanceof TLRPC.TL_photoEmpty;
+            }
+            if (media instanceof TLRPC.TL_messageMediaDocument) {
+                return media.document == null || media.document instanceof TLRPC.TL_documentEmpty;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasRealDisappearingMedia(TLRPC.Message message) {
+        if (message == null || message.media == null) {
+            return false;
+        }
+        TLRPC.MessageMedia media = message.media;
+        boolean hasTtl = media.ttl_seconds != 0 || message.ttl > 0;
+        if (!hasTtl) {
+            return false;
+        }
+        if (media instanceof TLRPC.TL_messageMediaPhoto) {
+            return media.photo != null && !(media.photo instanceof TLRPC.TL_photoEmpty);
+        }
+        if (media instanceof TLRPC.TL_messageMediaDocument) {
+            return media.document != null && !(media.document instanceof TLRPC.TL_documentEmpty);
+        }
+        return false;
+    }
+
+    /**
+     * Preserves local disappearing media & attachPath when Telegram's server sends an expired
+     * TL_photoEmpty / TL_documentEmpty update or history refresh.
+     *
+     * @return true if expired incoming media was replaced with the preserved local copy
+     */
+    public static boolean preserveDisappearingMediaIfExpired(TLRPC.Message oldMessage, TLRPC.Message incomingMessage) {
+        if (oldMessage == null || incomingMessage == null) {
+            return false;
+        }
+        boolean preservedAttach = false;
+        if (android.text.TextUtils.isEmpty(incomingMessage.attachPath) && !android.text.TextUtils.isEmpty(oldMessage.attachPath)) {
+            incomingMessage.attachPath = oldMessage.attachPath;
+            preservedAttach = true;
+        }
+        if (hasRealDisappearingMedia(oldMessage) && isExpiredDisappearingMedia(incomingMessage)) {
+            incomingMessage.media = oldMessage.media;
+            if (oldMessage.ttl != 0 && incomingMessage.ttl == 0) {
+                incomingMessage.ttl = oldMessage.ttl;
+            }
+            return true;
+        }
+        return preservedAttach && hasRealDisappearingMedia(oldMessage);
+    }
+
+    /**
+     * Triggers standard Telegram read-contents protocol so the sender's device destroys
+     * the disappearing photo/video/voice normally, while preserving the local copy intact.
+     */
+    public static boolean triggerRemoteDisappearingDestroy(int accountId, long dialogId, TLRPC.EncryptedChat encryptedChat, MessageObject messageObject) {
+        if (messageObject == null || messageObject.messageOwner == null || messageObject.isOut()) {
+            return false;
         }
         try {
-            File photoFile = FileLoader.getInstance(accountId).getPathToAttach(sizeFull, true);
-            if (photoFile == null) {
-                return null;
+            // Ensure local copy is persisted before notifying server/sender
+            if (messageObject.getDocument() != null) {
+                resolveOrSaveSecretVideo(accountId, messageObject);
+            } else if (messageObject.photoThumbs != null && !messageObject.photoThumbs.isEmpty()) {
+                TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(messageObject.photoThumbs, AndroidUtilities.getPhotoSize());
+                resolveOrSaveSecretPhoto(accountId, sizeFull, messageObject);
             }
-            File encryptedPhotoFile = new File(photoFile.getAbsolutePath() + ".enc");
-            if (encryptedPhotoFile.exists()) {
-                return AyuMessageUtils.decryptAndSaveMedia(photoFile.getName(), encryptedPhotoFile, messageObject);
+            // Bypass Ghost Mode read-packet block for this explicit user action
+            tw.nekomimi.nekogram.utils.AyuGhostUtils.setAllowReadPacket(true, 1);
+            if (encryptedChat != null && messageObject.messageOwner.random_id != 0) {
+                ArrayList<Long> randomIds = new ArrayList<>();
+                randomIds.add(messageObject.messageOwner.random_id);
+                org.telegram.messenger.SecretChatHelper.getInstance(accountId).sendMessagesReadMessage(encryptedChat, randomIds, null);
+                return true;
+            }
+            int msgId = messageObject.getId();
+            if (msgId > 0) {
+                int rawTtl = messageObject.messageOwner.ttl;
+                if (rawTtl <= 0 && messageObject.messageOwner.media != null) {
+                    rawTtl = messageObject.messageOwner.media.ttl_seconds;
+                }
+                int ttl = rawTtl == 0x7FFFFFFF ? 0 : Math.max(0, rawTtl);
+                // createDeleteTask = false keeps our local copy intact while sending TL_messages_readMessageContents
+                org.telegram.messenger.MessagesController.getInstance(accountId).markMessageAsRead2(dialogId, msgId, null, ttl, 0, false);
+                return true;
             }
         } catch (Throwable t) {
             FileLog.e(t);
         }
-        return null;
+        return false;
+    }
+
+    /**
+     * Non-blocking UI-thread safe check for keeping remotely deleted messages inline in ChatActivity.
+     */
+    public static boolean shouldKeepDeletedInline(int accountId, long dialogId, MessageObject existing) {
+        if (existing == null || !NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+            return false;
+        }
+        if (AyuSavePreferences.getSaveDeletedExclusion(dialogId)) {
+            return false;
+        }
+        long fromUserId = (existing.messageOwner != null && existing.messageOwner.from_id != null)
+                ? existing.messageOwner.from_id.user_id : 0L;
+        if (fromUserId != 0L) {
+            if (AyuSavePreferences.getSaveDeletedExclusion(fromUserId)) {
+                return false;
+            }
+            TLRPC.User fromUser = org.telegram.messenger.MessagesController.getInstance(accountId).getUser(fromUserId);
+            if (fromUser != null) {
+                return !fromUser.bot || NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().Bool();
+            }
+        }
+        TLRPC.User dialogUser = org.telegram.messenger.MessagesController.getInstance(accountId).getUser(Math.abs(dialogId));
+        if (dialogUser == null) {
+            return true;
+        }
+        return !dialogUser.bot || NaConfig.INSTANCE.getSaveDeletedMessageForBot().Bool();
     }
 
     public static void onDisappearingMediaExpiring(int accountId, long dialogId, TLRPC.Message message) {

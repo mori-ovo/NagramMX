@@ -41,8 +41,8 @@ idea {
 }
 
 def verName = APP_VERSION_NAME
-// region NagramMX: Bump versionCode for mx4 release upgrade & tgnet init refresh
-def verCode = 1269
+// region NagramMX: Bump versionCode for mx5 disappearing media stealth/remote-destroy & bugfix release
+def verCode = 1270
 // endregion NagramMX
 
 

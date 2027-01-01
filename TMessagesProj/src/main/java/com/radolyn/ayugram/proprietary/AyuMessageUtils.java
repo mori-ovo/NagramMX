@@ -711,12 +711,99 @@ public abstract class AyuMessageUtils {
         return false;
     }
 
-    public static File decryptAndSaveMedia(String fileName, File encryptedFile, MessageObject messageObject) {
+    // region NagramMX: Resilient storage dir with app-private fallback for Android 11+ scoped storage
+    private static File resolveSecretAttachmentsDir() {
+        File primary = AyuMessagesController.attachmentsPath;
+        if (primary != null && (primary.exists() || primary.mkdirs()) && primary.canWrite()) {
+            return primary;
+        }
+        File fallback = new File(org.telegram.messenger.ApplicationLoader.getFilesDirFixed(), "saved_secret_media");
+        if (fallback.exists() || fallback.mkdirs()) {
+            return fallback;
+        }
+        return null;
+    }
+
+    public static File findSavedSecretMedia(String fileName, MessageObject messageObject) {
+        if (messageObject != null && messageObject.messageOwner != null && !TextUtils.isEmpty(messageObject.messageOwner.attachPath)) {
+            File attach = new File(messageObject.messageOwner.attachPath);
+            if (attach.exists() && attach.length() > 0) {
+                return attach;
+            }
+        }
+        long dialogId = messageObject != null ? messageObject.getDialogId() : 0;
+        int messageId = messageObject != null ? messageObject.getId() : 0;
+        if (!TextUtils.isEmpty(fileName)) {
+            String outputFileName = "ttl_" + dialogId + "_" + messageId + "_" + fileName;
+            File primary = new File(AyuMessagesController.attachmentsPath, outputFileName);
+            if (primary.exists() && primary.length() > 0) {
+                return primary;
+            }
+            File fallback = new File(new File(org.telegram.messenger.ApplicationLoader.getFilesDirFixed(), "saved_secret_media"), outputFileName);
+            if (fallback.exists() && fallback.length() > 0) {
+                return fallback;
+            }
+        }
+        if (messageObject != null) {
+            try {
+                long userId = UserConfig.getInstance(messageObject.currentAccount).getClientUserId();
+                String savedMediaPath = AyuMessagesController.getInstance().getMediaPath(userId, dialogId, messageId);
+                if (!TextUtils.isEmpty(savedMediaPath)) {
+                    File savedMedia = new File(savedMediaPath);
+                    if (savedMedia.exists() && savedMedia.length() > 0) {
+                        return savedMedia;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    public static File copyAndSaveSecretMedia(String fileName, File plainFile, MessageObject messageObject) {
         if (!NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && !NaConfig.INSTANCE.getKeepDisappearingMedia().Bool()) {
             return null;
         }
-        File AttachmentsDir = AyuMessagesController.attachmentsPath;
-        if (!AttachmentsDir.exists() && !AttachmentsDir.mkdirs()) {
+        if (plainFile == null || !plainFile.exists() || plainFile.length() == 0) {
+            return null;
+        }
+        if (TextUtils.isEmpty(fileName)) {
+            fileName = plainFile.getName();
+        }
+        File existing = findSavedSecretMedia(fileName, messageObject);
+        if (existing != null) {
+            return existing;
+        }
+        File targetDir = resolveSecretAttachmentsDir();
+        if (targetDir == null) {
+            return null;
+        }
+        long dialogId = messageObject != null ? messageObject.getDialogId() : 0;
+        int messageId = messageObject != null ? messageObject.getId() : 0;
+        File outputFile = new File(targetDir, "ttl_" + dialogId + "_" + messageId + "_" + fileName);
+        if (outputFile.exists() && outputFile.length() > 0) {
+            return outputFile;
+        }
+        try (java.io.FileInputStream inputStream = new java.io.FileInputStream(plainFile); FileOutputStream outputStream = new FileOutputStream(outputFile)) {
+            byte[] readBuffer = new byte[8 * 1024];
+            int bytesRead;
+            while ((bytesRead = inputStream.read(readBuffer)) != -1) {
+                outputStream.write(readBuffer, 0, bytesRead);
+            }
+            FileLog.d("Successfully copied disappearing media to: " + outputFile.getAbsolutePath());
+            return outputFile;
+        } catch (Exception e) {
+            FileLog.e("Failed to copy disappearing media", e);
+            if (outputFile.exists() && !outputFile.delete()) {
+                outputFile.deleteOnExit();
+            }
+            return null;
+        }
+    }
+    // endregion NagramMX
+
+    public static File decryptAndSaveMedia(String fileName, File encryptedFile, MessageObject messageObject) {
+        if (!NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && !NaConfig.INSTANCE.getKeepDisappearingMedia().Bool()) {
             return null;
         }
         if (TextUtils.isEmpty(fileName)) {
@@ -728,25 +815,25 @@ public abstract class AyuMessageUtils {
                 fileName = fileName.substring(0, fileName.length() - 4);
             }
         }
+        File existing = findSavedSecretMedia(fileName, messageObject);
+        if (existing != null) {
+            FileLog.d("Using saved media: " + existing.getAbsolutePath());
+            return existing;
+        }
+        if (encryptedFile == null || !encryptedFile.exists()) {
+            return null;
+        }
+        File targetDir = resolveSecretAttachmentsDir();
+        if (targetDir == null) {
+            return null;
+        }
         long dialogId = messageObject != null ? messageObject.getDialogId() : 0;
         int messageId = messageObject != null ? messageObject.getId() : 0;
         String outputFileName = "ttl_" + dialogId + "_" + messageId + "_" + fileName;
-        File outputFile = new File(AyuMessagesController.attachmentsPath, outputFileName);
-        // check if already exists
+        File outputFile = new File(targetDir, outputFileName);
         if (outputFile.exists() && outputFile.length() > 0) {
             FileLog.d("Decrypted file already exists: " + outputFile.getAbsolutePath());
             return outputFile;
-        }
-        if (messageObject != null) {
-            long userId = UserConfig.getInstance(messageObject.currentAccount).getClientUserId();
-            String savedMediaPath = AyuMessagesController.getInstance().getMediaPath(userId, dialogId, messageId);
-            if (!TextUtils.isEmpty(savedMediaPath)) {
-                File savedMedia = new File(savedMediaPath);
-                if (savedMedia.exists() && savedMedia.length() > 0) {
-                    FileLog.d("Using saved media: " + savedMedia.getAbsolutePath());
-                    return savedMedia;
-                }
-            }
         }
         // decrypt and save
         File keyFile = new File(FileLoader.getInternalCacheDir(), encryptedFile.getName() + ".key");

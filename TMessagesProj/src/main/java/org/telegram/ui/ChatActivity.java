@@ -500,6 +500,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int nkbtn_clear_deleted = 2044;
     public final static int nkbtn_shadow_ban = 2045;
     public final static int nkbtn_translate_llm = 2046;
+    public final static int nkbtn_destroy_remote_secret = 2047;
     // endregion NagramMX
 
 
@@ -24777,7 +24778,7 @@ public class ChatActivity extends BaseFragment implements
                     MessageObject existing = messagesDict[0].get(msgId);
                     if (xyz.nextalone.nagram.mx.MxAyuBridge.isDeletePermitted(dialog_id, msgId)
                             || existing == null
-                            || !com.radolyn.ayugram.messages.AyuSavePreferences.saveDeletedMessageFor(currentAccount, dialog_id, existing.getFromChatId())) {
+                            || !xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDeletedInline(currentAccount, dialog_id, existing)) {
                         filteredToRemove.add(msgId);
                     } else if (existing.messageOwner != null && !existing.messageOwner.ayuDeleted) {
                         existing.messageOwner.ayuDeleted = true;
@@ -42686,11 +42687,14 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } catch (Exception ignore) {}
                 secretVoicePlayer = new SecretVoicePlayer(getContext());
+                // region NagramMX: Stealth play disappearing voice/round video without triggering remote read or local expiration
+                boolean keepSecretVoice = xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDisappearingMedia();
                 secretVoicePlayer.setCell(
                     cell,
-                    !messageObject.isOutOwner() ? sendSecretMessageRead(messageObject, true) : null,
-                    !messageObject.isOutOwner() ? sendSecretMediaDelete(messageObject) : null
+                    (!messageObject.isOutOwner() && !keepSecretVoice) ? sendSecretMessageRead(messageObject, true) : null,
+                    (!messageObject.isOutOwner() && !keepSecretVoice) ? sendSecretMediaDelete(messageObject) : null
                 );
+                // endregion NagramMX
                 showDialog(secretVoicePlayer);
                 return false;
             } else if (messageObject.isVoice() || messageObject.isRoundVideo()) {
@@ -44904,8 +44908,11 @@ public class ChatActivity extends BaseFragment implements
                 emojiAnimationsOverlay.onTapItem(cell, ChatActivity.this, true);
                 chatListView.cancelClickRunnables(false);
             } else if (message.needDrawBluredPreview()) {
-                Runnable openAction = sendSecretMessageRead(message, false);
-                Runnable closeAction = sendSecretMediaDelete(message);
+                // region NagramMX: Stealth view disappearing photo/video without sending read receipt or expiring locally
+                boolean keepSecretMedia = xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDisappearingMedia();
+                Runnable openAction = keepSecretMedia ? null : sendSecretMessageRead(message, false);
+                Runnable closeAction = keepSecretMedia ? null : sendSecretMediaDelete(message);
+                // endregion NagramMX
                 cell.invalidate();
                 SecretMediaViewer.getInstance().setParentActivity(getParentActivity());
                 SecretMediaViewer.getInstance().openMedia(message, photoViewerProvider, openAction, closeAction);
@@ -48136,6 +48143,23 @@ public class ChatActivity extends BaseFragment implements
                 com.radolyn.ayugram.messages.AyuMessagesController.getInstance().deleteCurrent(dialog_id, mergeDialogId, null);
                 break;
             }
+            case nkbtn_destroy_remote_secret: {
+                if (selectedObject != null) {
+                    boolean sent = xyz.nextalone.nagram.mx.MxAyuBridge.triggerRemoteDisappearingDestroy(
+                            currentAccount,
+                            dialog_id,
+                            currentEncryptedChat,
+                            selectedObject
+                    );
+                    if (sent) {
+                        BulletinFactory.of(this).createSimpleBulletin(
+                                R.raw.fire_on,
+                                LocaleController.getString(R.string.DestroyRemoteSecretMediaSent)
+                        ).show();
+                    }
+                }
+                break;
+            }
             // endregion NagramMX
         }
     }
@@ -50506,6 +50530,13 @@ public class ChatActivity extends BaseFragment implements
                         options.add(nkbtn_view_edit_history);
                         icons.add(R.drawable.msg_edit);
                     }
+                    // region NagramMX: Trigger sender-side destruction of incoming disappearing media while keeping local copy
+                    if (!selectedObject.isOut() && selectedObject.isSecretMedia() && (selectedObject.getId() > 0 || currentEncryptedChat != null)) {
+                        items.add(LocaleController.getString(R.string.DestroyRemoteSecretMedia));
+                        options.add(nkbtn_destroy_remote_secret);
+                        icons.add(R.drawable.msg_secret);
+                    }
+                    // endregion NagramMX
                     // endregion NagramMX
                     // endregion NagramMX
                     boolean allowRepeat = currentUser != null
@@ -50706,7 +50737,10 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_VIEW_IN_TOPIC);
                     icons.add(R.drawable.msg_viewintopic);
                 }
-                if (type == 4 && !noforwardsOrPaidMedia && !selectedObject.hasRevealedExtendedMedia() && !selectedObject.needDrawBluredPreview()) {
+                // region NagramMX: Allow saving preserved local disappearing media to gallery from message menu
+                if (type == 4 && !noforwardsOrPaidMedia && !selectedObject.hasRevealedExtendedMedia()
+                        && (!selectedObject.needDrawBluredPreview() || (xyz.nextalone.nagram.mx.MxAyuBridge.shouldKeepDisappearingMedia() && selectedObject.attachPathExists))) {
+                // endregion NagramMX
                     if (selectedObject.isVideo()) {
                         items.add(LocaleController.getString(R.string.SaveToGallery));
                         options.add(OPTION_SAVE_TO_GALLERY);

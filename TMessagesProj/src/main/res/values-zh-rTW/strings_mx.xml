@@ -329,4 +329,6 @@
     <string name="LLMModel">模型</string>
     <string name="KeepDisappearingMedia">防止閱後即焚刪除</string>
     <string name="KeepDisappearingMediaDesc">開啟閱後即焚相片/影片時自動解密儲存，並阻止本機過期銷毀以支援重複檢視。</string>
+    <string name="DestroyRemoteSecretMedia">銷毀對方閃照</string>
+    <string name="DestroyRemoteSecretMediaSent">已按正常流程觸發對方閃照銷毀，本機已保留。</string>
 </resources>

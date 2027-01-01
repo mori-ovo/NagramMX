@@ -100,4 +100,60 @@ public class NagramMxPortUnitTest {
         assertTrue(tw.nekomimi.nekogram.ErrorDatabase.shouldSuppressErrorToast(null));
         assertFalse(tw.nekomimi.nekogram.ErrorDatabase.shouldSuppressErrorToast("FROZEN_METHOD_INVALID"));
     }
+
+    @Test
+    public void messagesStorageExposesUpdateMessageAttachPath() throws Exception {
+        java.lang.reflect.Method method = org.telegram.messenger.MessagesStorage.class
+                .getMethod("updateMessageAttachPath", long.class, int.class, String.class);
+        assertTrue(java.lang.reflect.Modifier.isPublic(method.getModifiers()));
+    }
+
+    @Test
+    public void mxAyuBridgePreservesDisappearingMediaAgainstServerExpirationUpdates() {
+        TLRPC.TL_message oldMsg = new TLRPC.TL_message();
+        oldMsg.id = 20760;
+        oldMsg.ttl = 0x7FFFFFFF;
+        oldMsg.attachPath = "/storage/emulated/0/Download/NagramMX/Saved Attachments/ttl_1_20760_photo.jpg";
+        TLRPC.TL_messageMediaPhoto oldMedia = new TLRPC.TL_messageMediaPhoto();
+        oldMedia.ttl_seconds = 0x7FFFFFFF;
+        TLRPC.TL_photo realPhoto = new TLRPC.TL_photo();
+        realPhoto.id = 987654321L;
+        oldMedia.photo = realPhoto;
+        oldMsg.media = oldMedia;
+
+        TLRPC.TL_message expiredIncoming = new TLRPC.TL_message();
+        expiredIncoming.id = 20760;
+        TLRPC.TL_messageMediaPhoto expiredMedia = new TLRPC.TL_messageMediaPhoto();
+        expiredMedia.ttl_seconds = 0x7FFFFFFF;
+        expiredMedia.photo = new TLRPC.TL_photoEmpty();
+        expiredIncoming.media = expiredMedia;
+
+        assertTrue(MxAyuBridge.isExpiredDisappearingMedia(expiredIncoming));
+        assertFalse(MxAyuBridge.isExpiredDisappearingMedia(oldMsg));
+        assertTrue(MxAyuBridge.preserveDisappearingMediaIfExpired(oldMsg, expiredIncoming));
+        assertEquals(oldMedia, expiredIncoming.media);
+        assertEquals(oldMsg.attachPath, expiredIncoming.attachPath);
+        assertEquals(0x7FFFFFFF, expiredIncoming.ttl);
+
+        // Normal non-disappearing media should never be marked expired or replaced
+        TLRPC.TL_message normalOld = new TLRPC.TL_message();
+        TLRPC.TL_messageMediaPhoto normalOldMedia = new TLRPC.TL_messageMediaPhoto();
+        normalOldMedia.photo = realPhoto;
+        normalOld.media = normalOldMedia;
+        TLRPC.TL_message normalIncoming = new TLRPC.TL_message();
+        TLRPC.TL_messageMediaPhoto normalNewMedia = new TLRPC.TL_messageMediaPhoto();
+        normalNewMedia.photo = new TLRPC.TL_photo();
+        normalIncoming.media = normalNewMedia;
+        assertFalse(MxAyuBridge.isExpiredDisappearingMedia(normalIncoming));
+        assertFalse(MxAyuBridge.preserveDisappearingMediaIfExpired(normalOld, normalIncoming));
+    }
+
+    @Test
+    public void transcribeHelperExposesConfiguredProviderCheck() throws Exception {
+        java.lang.reflect.Method method = tw.nekomimi.nekogram.helpers.TranscribeHelper.class
+                .getMethod("hasAnyConfiguredProvider");
+        assertTrue(java.lang.reflect.Modifier.isPublic(method.getModifiers()));
+        assertTrue(java.lang.reflect.Modifier.isStatic(method.getModifiers()));
+        assertEquals(boolean.class, method.getReturnType());
+    }
 }
