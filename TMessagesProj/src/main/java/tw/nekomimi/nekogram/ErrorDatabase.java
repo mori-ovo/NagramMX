@@ -354,10 +354,16 @@ public class ErrorDatabase {
         return userOnly.contains(getMethodName(method));
     }
 
+    // region NagramMX: Suppress expected non-fatal push API key error toast on third-party api_ids
+    public static boolean shouldSuppressErrorToast(String text) {
+        return text == null || text.equals("FILE_REFERENCE_EXPIRED") || text.equals("APP_PUSH_APIKEY_MISSING");
+    }
+
     public static void showErrorToast(TLObject method, String text) {
-        if (text.equals("FILE_REFERENCE_EXPIRED")) {
+        if (shouldSuppressErrorToast(text)) {
             return;
         }
         AndroidUtilities.runOnUIThread(() -> Toast.makeText(ApplicationLoader.applicationContext, getMethodName(method) + ": " + text, Toast.LENGTH_SHORT).show());
     }
+    // endregion NagramMX
 }

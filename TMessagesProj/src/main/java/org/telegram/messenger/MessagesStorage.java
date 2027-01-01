@@ -8802,28 +8802,19 @@ public class MessagesStorage extends BaseController {
     }
 
     public TLRPC.Message getMessage(long dialogId, long msgId) {
+        // region NagramMX: Prevent storageQueue self-deadlock when called from storageQueue
+        if (Thread.currentThread() == storageQueue) {
+            return getMessageInternal(dialogId, msgId);
+        }
+        // endregion NagramMX
         CountDownLatch countDownLatch = new CountDownLatch(1);
         AtomicReference<TLRPC.Message> ref = new AtomicReference<>();
         storageQueue.postRunnable(() -> {
-            SQLiteCursor cursor = null;
             try {
-                cursor = database.queryFinalized("SELECT data FROM messages_v2 WHERE uid = " + dialogId + " AND mid = " + msgId + " LIMIT 1");
-                while (cursor.next()) {
-                    NativeByteBuffer data = cursor.byteBufferValue(0);
-                    if (data != null) {
-                        TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                        data.reuse();
-                        ref.set(message);
-                    }
-                }
-                cursor.dispose();
-                cursor = null;
+                ref.set(getMessageInternal(dialogId, msgId));
             } catch (Exception e) {
                 checkSQLException(e);
             } finally {
-                if (cursor != null) {
-                    cursor.dispose();
-                }
                 countDownLatch.countDown();
             }
         });
@@ -8835,7 +8826,9 @@ public class MessagesStorage extends BaseController {
         return ref.get();
     }
 
-    private TLRPC.Message getMessageInternal(long dialogId, long msgId) {
+    // region NagramMX: Expose storageQueue-safe direct getter for Thin-Hook bridges
+    public TLRPC.Message getMessageInternal(long dialogId, long msgId) {
+    // endregion NagramMX
         SQLiteCursor cursor = null;
         TLRPC.Message result = null;
         try {

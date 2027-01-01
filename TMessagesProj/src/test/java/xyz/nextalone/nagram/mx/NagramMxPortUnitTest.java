@@ -84,4 +84,20 @@ public class NagramMxPortUnitTest {
         assertFalse(MxAyuBridge.shouldBlockDialogClear(2));
         assertEquals(ConfigItem.configTypeBool, ConfigItem.configTypeBool);
     }
+
+    @Test
+    public void messagesStorageExposesPublicGetMessageInternalForStorageQueueSafety() throws Exception {
+        java.lang.reflect.Method method = org.telegram.messenger.MessagesStorage.class
+                .getMethod("getMessageInternal", long.class, long.class);
+        assertTrue(java.lang.reflect.Modifier.isPublic(method.getModifiers()));
+        assertEquals(TLRPC.Message.class, method.getReturnType());
+    }
+
+    @Test
+    public void errorDatabaseSuppressesNonFatalPushApiKeyToast() {
+        assertTrue(tw.nekomimi.nekogram.ErrorDatabase.shouldSuppressErrorToast("FILE_REFERENCE_EXPIRED"));
+        assertTrue(tw.nekomimi.nekogram.ErrorDatabase.shouldSuppressErrorToast("APP_PUSH_APIKEY_MISSING"));
+        assertTrue(tw.nekomimi.nekogram.ErrorDatabase.shouldSuppressErrorToast(null));
+        assertFalse(tw.nekomimi.nekogram.ErrorDatabase.shouldSuppressErrorToast("FROZEN_METHOD_INVALID"));
+    }
 }

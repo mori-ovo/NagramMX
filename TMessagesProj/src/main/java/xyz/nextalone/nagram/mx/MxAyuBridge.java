@@ -189,7 +189,7 @@ public final class MxAyuBridge {
             return;
         }
         try {
-            AyuMessagesController controller = AyuMessagesController.getInstance();
+            ArrayList<TLRPC.Message> snapshots = new ArrayList<>();
             ArrayList<Integer> savedIds = new ArrayList<>();
             for (int i = 0; i < messageIds.size(); i++) {
                 Integer msgIdObj = messageIds.get(i);
@@ -198,19 +198,31 @@ public final class MxAyuBridge {
                 if (consumeDeletePermitted(dialogId, msgId)) {
                     continue;
                 }
-                TLRPC.Message msg = storage.getMessage(dialogId, msgId);
+                // Must read synchronously on storageQueue without CountDownLatch self-deadlock
+                TLRPC.Message msg = storage.getMessageInternal(dialogId, msgId);
                 if (msg != null) {
                     msg.dialog_id = dialogId;
-                    AyuSavePreferences prefs = new AyuSavePreferences(msg, accountId);
-                    prefs.setDialogId(dialogId);
-                    controller.onMessageDeleted(prefs);
+                    snapshots.add(msg);
                     savedIds.add(msgId);
                 }
             }
-            if (!savedIds.isEmpty()) {
-                AndroidUtilities.runOnUIThread(() ->
-                        NotificationCenter.getInstance(accountId).postNotificationName(AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialogId, savedIds)
-                );
+            if (!snapshots.isEmpty()) {
+                Utilities.globalQueue.postRunnable(() -> {
+                    try {
+                        AyuMessagesController controller = AyuMessagesController.getInstance();
+                        for (int i = 0; i < snapshots.size(); i++) {
+                            TLRPC.Message msg = snapshots.get(i);
+                            AyuSavePreferences prefs = new AyuSavePreferences(msg, accountId);
+                            prefs.setDialogId(dialogId);
+                            controller.onMessageDeleted(prefs, false);
+                        }
+                        AndroidUtilities.runOnUIThread(() ->
+                                NotificationCenter.getInstance(accountId).postNotificationName(AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialogId, savedIds)
+                        );
+                    } catch (Throwable t) {
+                        FileLog.e(t);
+                    }
+                });
             }
         } catch (Throwable t) {
             FileLog.e(t);

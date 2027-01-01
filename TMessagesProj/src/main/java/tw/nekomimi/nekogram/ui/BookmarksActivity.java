@@ -174,7 +174,8 @@ public class BookmarksActivity extends BaseFragment {
             ArrayList<BookmarkEntry> loaded = new ArrayList<>(ids.length);
             for (int i = ids.length - 1; i >= 0; i--) {
                 int msgId = ids[i];
-                TLRPC.Message msg = getMessagesStorage().getMessage(dialogId, msgId);
+                // Must use getMessageInternal while already running on storageQueue
+                TLRPC.Message msg = getMessagesStorage().getMessageInternal(dialogId, msgId);
                 String preview;
                 String meta;
                 if (msg != null) {
