@@ -517,7 +517,9 @@ final class FloatingHost {
         } else {
             windowLayoutParams.type = WindowManager.LayoutParams.TYPE_APPLICATION;
         }
-        isSecure = content.isSecure();
+        // region NagramMX: Respect DisableFlagSecure for PiP floating window
+        isSecure = content.isSecure() && !tw.nekomimi.nekogram.NekoXConfig.disableFlagSecure;
+        // endregion NagramMX
         windowLayoutParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         if (isSecure) {
             windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_SECURE;
@@ -565,10 +567,13 @@ final class FloatingHost {
     }
 
     private void updateSecureFlag() {
-        if (!isWindowAdded || content.isSecure() == isSecure) {
+        // region NagramMX: Respect DisableFlagSecure for PiP floating window
+        boolean targetSecure = content.isSecure() && !tw.nekomimi.nekogram.NekoXConfig.disableFlagSecure;
+        if (!isWindowAdded || targetSecure == isSecure) {
             return;
         }
-        isSecure = !isSecure;
+        isSecure = targetSecure;
+        // endregion NagramMX
         if (isSecure) {
             windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_SECURE;
         } else {

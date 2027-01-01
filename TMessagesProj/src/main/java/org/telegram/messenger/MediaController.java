@@ -1863,7 +1863,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 }
             }
         }
-        if (send) {
+        // region NagramMX: Suppress screenshot notification when DisableFlagSecure is enabled
+        if (send && !tw.nekomimi.nekogram.NekoXConfig.disableFlagSecure) {
+        // endregion NagramMX
             if (lastSecretChat != null) {
                 SecretChatHelper.getInstance(lastChatAccount).sendScreenshotMessage(lastSecretChat, lastChatVisibleMessages, null);
             } else {

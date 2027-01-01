@@ -2875,6 +2875,11 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         if (BuildVars.DEBUG_PRIVATE_VERSION) {
             return;
         }
+        // region NagramMX: Allow screenshots/recording on protected stories when DisableFlagSecure is enabled
+        if (tw.nekomimi.nekogram.NekoXConfig.disableFlagSecure) {
+            allowScreenshots = true;
+        }
+        // endregion NagramMX
         allowScreenshots = !isShowing || allowScreenshots;
         if (this.allowScreenshots != allowScreenshots) {
             this.allowScreenshots = allowScreenshots;
