@@ -342,4 +342,6 @@
     <string name="NoBlockedUsers">No shadow-banned users or channels</string>
     <string name="ClearAll">Clear all</string>
     <string name="LLMModel">Model</string>
+    <string name="KeepDisappearingMedia">Keep Disappearing Media</string>
+    <string name="KeepDisappearingMediaDesc">Auto-decrypt and prevent self-destructing photos/videos from expiring locally.</string>
 </resources>

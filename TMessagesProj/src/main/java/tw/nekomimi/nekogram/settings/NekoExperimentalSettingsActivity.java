@@ -170,6 +170,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     private final AbstractConfigCell headerAyuMx = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString(R.string.EnableSaveDeletedMessages)));
     private final AbstractConfigCell enableSaveDeletedMessagesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnableSaveDeletedMessages()));
     private final AbstractConfigCell enableSaveEditsHistoryRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnableSaveEditsHistory()));
+    private final AbstractConfigCell keepDisappearingMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getKeepDisappearingMedia(), LocaleController.getString(R.string.KeepDisappearingMediaDesc)));
     private final AbstractConfigCell saveLocalLastSeenRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveLocalLastSeen()));
     private final AbstractConfigCell messageSavingSaveMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMessageSavingSaveMedia()));
     private final AbstractConfigCell saveDeletedMessageForBotRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBot()));
@@ -561,9 +562,9 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
             cellGroup.rows.remove(unlimitedPinnedDialogsRow);
             cellGroup.rows.remove(enableStickerPinRow);
 
-            cellGroup.rows.remove(forceCopyRow);
-            cellGroup.rows.remove(disableFlagSecureRow);
+            // region NagramMX: Keep forceCopy and disableFlagSecure permanently visible
             cellGroup.rows.remove(hideSponsoredMessageRow);
+            // endregion NagramMX
             cellGroup.rows.remove(ignoreBlockedRow);
             cellGroup.rows.remove(ignoreBlockedRepliesRow);
             cellGroup.rows.remove(regexFiltersEnabledRow);
@@ -580,10 +581,9 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
             NekoConfig.enhancedFileLoader.setConfigBool(false);
             ConnectionsManager.updateEnhancedFileLoader();
             NekoConfig.setGhostMode(false);
-            NaConfig.INSTANCE.getForceCopy().setConfigBool(false);
-            NaConfig.INSTANCE.getDisableFlagSecure().setConfigBool(false);
-            NekoXConfig.disableFlagSecure = false;
+            // region NagramMX: Do not reset forceCopy and disableFlagSecure
             NekoConfig.hideSponsoredMessage.setConfigBool(false);
+            // endregion NagramMX
             NekoConfig.ignoreBlocked.setConfigBool(false);
             NaConfig.INSTANCE.getIgnoreBlockedReplies().setConfigBool(false);
             NaConfig.INSTANCE.getRegexFiltersEnabled().setConfigBool(false);

@@ -32,7 +32,7 @@ object NaConfig {
         addConfig(
             "ForceCopy",
             ConfigItem.configTypeBool,
-            false
+            true
         )
     val disableSecondAddress =
         addConfig(
@@ -601,7 +601,7 @@ object NaConfig {
         addConfig(
             "DisableFlagSecure",
             ConfigItem.configTypeBool,
-            false
+            true
         )
     val showQuickReplyInBotCommands =
         addConfig(
@@ -1663,8 +1663,9 @@ object NaConfig {
     val hideReactions = addConfig("HideReactions", ConfigItem.configTypeBool, false)
 
     // Module A: AyuGram anti-delete, edit history & local last seen
-    val enableSaveDeletedMessages = addConfig("EnableSaveDeletedMessages", ConfigItem.configTypeBool, false)
-    val enableSaveEditsHistory = addConfig("EnableSaveEditsHistory", ConfigItem.configTypeBool, false)
+    val enableSaveDeletedMessages = addConfig("EnableSaveDeletedMessages", ConfigItem.configTypeBool, true)
+    val enableSaveEditsHistory = addConfig("EnableSaveEditsHistory", ConfigItem.configTypeBool, true)
+    val keepDisappearingMedia = addConfig("KeepDisappearingMedia", ConfigItem.configTypeBool, true)
     val saveLocalLastSeen = addConfig("SaveLocalLastSeen", ConfigItem.configTypeBool, false)
     val messageSavingSaveMedia = addConfig("MessageSavingSaveMedia", ConfigItem.configTypeBool, true)
     val saveMediaInPrivateChats = addConfig("SaveMediaInPrivateChats", ConfigItem.configTypeBool, true)

@@ -327,4 +327,6 @@
     <string name="NoBlockedUsers">尚無暗影封鎖的使用者或頻道</string>
     <string name="ClearAll">全部清除</string>
     <string name="LLMModel">模型</string>
+    <string name="KeepDisappearingMedia">防止閱後即焚刪除</string>
+    <string name="KeepDisappearingMediaDesc">開啟閱後即焚相片/影片時自動解密儲存，並阻止本機過期銷毀以支援重複檢視。</string>
 </resources>

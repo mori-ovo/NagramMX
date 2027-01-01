@@ -1,21 +1,35 @@
 package xyz.nextalone.nagram.mx;
 
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.tgnet.TLRPC;
+
+import java.util.Arrays;
 
 import tw.nekomimi.nekogram.helpers.AyuFilter;
 import tw.nekomimi.nekogram.utils.AyuGhostUtils;
+import xyz.nextalone.nagram.NaConfig;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(application = android.app.Application.class)
 public class NagramMxPortUnitTest {
+
+    @Before
+    public void setUp() {
+        ApplicationLoader.applicationContext = RuntimeEnvironment.getApplication();
+        MxAyuBridge.clearPermittedDeletes();
+    }
 
     @Test
     public void ayuGhostUtilsDialogIdHandlesUserChatChannelAndNull() {
@@ -48,8 +62,33 @@ public class NagramMxPortUnitTest {
     @Test
     public void tlMessageExposesAyuDeletedFlagDefaultFalse() {
         TLRPC.TL_message message = new TLRPC.TL_message();
-        assertEquals(false, message.ayuDeleted);
+        assertFalse(message.ayuDeleted);
         message.ayuDeleted = true;
-        assertEquals(true, message.ayuDeleted);
+        assertTrue(message.ayuDeleted);
+    }
+
+    @Test
+    public void mxDefaultsEnableAntiDeleteDisappearingMediaAndScreenshotBypass() {
+        assertTrue(NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool());
+        assertTrue(NaConfig.INSTANCE.getEnableSaveEditsHistory().Bool());
+        assertTrue(NaConfig.INSTANCE.getKeepDisappearingMedia().Bool());
+        assertTrue(NaConfig.INSTANCE.getDisableFlagSecure().Bool());
+        assertTrue(NaConfig.INSTANCE.getForceCopy().Bool());
+        assertTrue(MxAyuBridge.shouldKeepDisappearingMedia());
+        assertTrue(MxAyuBridge.shouldBlockDialogClear(3));
+        assertFalse(MxAyuBridge.shouldBlockDialogClear(1));
+    }
+
+    @Test
+    public void mxAyuBridgePermittedDeleteTracksDialogAndMessageIds() {
+        long dialogId = 424242L;
+        assertFalse(MxAyuBridge.isDeletePermitted(dialogId, 101));
+        MxAyuBridge.permitDelete(dialogId, Arrays.asList(101, 202));
+        assertTrue(MxAyuBridge.isDeletePermitted(dialogId, 101));
+        assertTrue(MxAyuBridge.isDeletePermitted(dialogId, 202));
+        assertFalse(MxAyuBridge.isDeletePermitted(dialogId, 303));
+        assertFalse(MxAyuBridge.isDeletePermitted(dialogId + 1, 101));
+        MxAyuBridge.clearPermittedDeletes();
+        assertFalse(MxAyuBridge.isDeletePermitted(dialogId, 101));
     }
 }

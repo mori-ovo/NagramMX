@@ -327,4 +327,6 @@
     <string name="NoBlockedUsers">暂无暗影屏蔽的用户或频道</string>
     <string name="ClearAll">全部清除</string>
     <string name="LLMModel">模型</string>
+    <string name="KeepDisappearingMedia">防止阅后即焚删除</string>
+    <string name="KeepDisappearingMediaDesc">打开阅后即焚照片/视频时自动解密保存，并阻止本地过期销毁以支持重复查看。</string>
 </resources>
