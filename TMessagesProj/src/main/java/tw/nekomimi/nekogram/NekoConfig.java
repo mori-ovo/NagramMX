@@ -34,6 +34,18 @@ public class NekoConfig {
     public static boolean sendReadStoryPackets;
     public static boolean markReadAfterSend;
     public static boolean showGhostToggleInDrawer;
+    // region NagramMX: GhostMode enhancements
+    public static boolean showGhostModeStatus;
+    public static boolean sendReadMessagePacketsLocked;
+    public static boolean sendOnlinePacketsLocked;
+    public static boolean sendUploadProgressLocked;
+    public static boolean sendReadStoryPacketsLocked;
+    public static boolean sendOfflineAfterOnlineLocked;
+
+    public static SharedPreferences getPreferences() {
+        return preferences;
+    }
+    // endregion NagramMX
     public static final String channelAliasPrefix = "channelAliasPrefix_";
 
     private static boolean configLoaded = false;
@@ -280,6 +292,14 @@ public class NekoConfig {
             markReadAfterSend = preferences.getBoolean("markReadAfterSend", true);
             // ~ Ghost other options
             showGhostToggleInDrawer = preferences.getBoolean("showGhostToggleInDrawer", false);
+            // region NagramMX: GhostMode enhancements
+            showGhostModeStatus = preferences.getBoolean("showGhostModeStatus", false);
+            sendReadMessagePacketsLocked = preferences.getBoolean("sendReadMessagePacketsLocked", false);
+            sendOnlinePacketsLocked = preferences.getBoolean("sendOnlinePacketsLocked", false);
+            sendUploadProgressLocked = preferences.getBoolean("sendUploadProgressLocked", false);
+            sendReadStoryPacketsLocked = preferences.getBoolean("sendReadStoryPacketsLocked", false);
+            sendOfflineAfterOnlineLocked = preferences.getBoolean("sendOfflineAfterOnlineLocked", false);
+            // endregion NagramMX
 
             NkmrConfig.compact();
             configLoaded = true;
@@ -287,19 +307,28 @@ public class NekoConfig {
     }
 
     public static void setGhostMode(boolean enabled) {
-        sendReadMessagePackets   = !enabled;
-        sendOnlinePackets        = !enabled;
-        sendUploadProgress       = !enabled;
-        sendReadStoryPackets     = !enabled;
-        sendOfflineAfterOnline   = enabled;
-
-        preferences.edit()
-                .putBoolean("sendReadMessagePackets", sendReadMessagePackets)
-                .putBoolean("sendOnlinePackets", sendOnlinePackets)
-                .putBoolean("sendUploadProgress", sendUploadProgress)
-                .putBoolean("sendReadStoryPackets", sendReadStoryPackets)
-                .putBoolean("sendOfflineAfterOnline", sendOfflineAfterOnline)
-                .apply();
+        SharedPreferences.Editor editor = preferences.edit();
+        if (!sendReadMessagePacketsLocked) {
+            sendReadMessagePackets = !enabled;
+            editor.putBoolean("sendReadMessagePackets", sendReadMessagePackets);
+        }
+        if (!sendOnlinePacketsLocked) {
+            sendOnlinePackets = !enabled;
+            editor.putBoolean("sendOnlinePackets", sendOnlinePackets);
+        }
+        if (!sendUploadProgressLocked) {
+            sendUploadProgress = !enabled;
+            editor.putBoolean("sendUploadProgress", sendUploadProgress);
+        }
+        if (!sendReadStoryPacketsLocked) {
+            sendReadStoryPackets = !enabled;
+            editor.putBoolean("sendReadStoryPackets", sendReadStoryPackets);
+        }
+        if (!sendOfflineAfterOnlineLocked) {
+            sendOfflineAfterOnline = enabled;
+            editor.putBoolean("sendOfflineAfterOnline", sendOfflineAfterOnline);
+        }
+        editor.apply();
     }
 
     public static void putBoolean(String key, boolean value) {
@@ -309,6 +338,31 @@ public class NekoConfig {
         setGhostMode(!isGhostModeActive());
     }
     public static boolean isGhostModeActive() {
+        boolean anyUnlocked = false;
+        boolean allUnlockedActive = true;
+        if (!sendReadMessagePacketsLocked) {
+            anyUnlocked = true;
+            if (sendReadMessagePackets) allUnlockedActive = false;
+        }
+        if (!sendOnlinePacketsLocked) {
+            anyUnlocked = true;
+            if (sendOnlinePackets) allUnlockedActive = false;
+        }
+        if (!sendUploadProgressLocked) {
+            anyUnlocked = true;
+            if (sendUploadProgress) allUnlockedActive = false;
+        }
+        if (!sendReadStoryPacketsLocked) {
+            anyUnlocked = true;
+            if (sendReadStoryPackets) allUnlockedActive = false;
+        }
+        if (!sendOfflineAfterOnlineLocked) {
+            anyUnlocked = true;
+            if (!sendOfflineAfterOnline) allUnlockedActive = false;
+        }
+        if (anyUnlocked) {
+            return allUnlockedActive;
+        }
         return !sendReadMessagePackets
                 && !sendOnlinePackets
                 && !sendUploadProgress

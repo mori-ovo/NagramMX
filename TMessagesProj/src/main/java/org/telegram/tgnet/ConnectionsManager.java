@@ -351,12 +351,14 @@ public class ConnectionsManager extends BaseController {
         }
         // --- 不发送输入状态 ---
         if (!NekoConfig.sendUploadProgress &&
+                !AyuGhostUtils.isTypingExcluded(object) &&
                 (object instanceof TLRPC.TL_messages_setTyping ||
                         object instanceof TLRPC.TL_messages_setEncryptedTyping)) {
             return false;
         }
         // --- 不发送已读消息 ---
         if (!NekoConfig.sendReadMessagePackets && !AyuGhostUtils.getAllowReadPacket() &&
+                !AyuGhostUtils.isReadExcluded(object) &&
                 (object instanceof TLRPC.TL_messages_readHistory ||
                         object instanceof TLRPC.TL_messages_readMessageContents ||
                         object instanceof TLRPC.TL_channels_readHistory ||
