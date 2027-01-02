@@ -609,12 +609,14 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    // region NagramMX: Default to In-App Push (0) because personal api_id cannot use Google FCM (APP_PUSH_APIKEY_MISSING)
     val pushServiceType =
         addConfig(
             "PushServiceType",
             ConfigItem.configTypeInt,
-            1
+            0
         )
+    // endregion NagramMX
     val pushServiceTypeInAppDialog =
         addConfig(
             "PushServiceTypeInAppDialog",

@@ -800,7 +800,12 @@ public class ConnectionsManager extends BaseController {
     public void init(int version, int layer, int apiId, String deviceModel, String systemVersion, String appVersion, String langCode, String systemLangCode, String configPath, String logPath, String regId, String cFingerprint, int timezoneOffset, long userId, boolean userPremium, boolean enablePushConnection) {
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
         final ProxySettings proxySettings = ProxySettings.fromSharedPreferences(preferences);
-        if (preferences.getBoolean("proxy_enabled", false) && proxySettings.isValid()) {
+        // region NagramMX: Start built-in sing-box loopback SOCKS5 proxy on cold start / push wake
+        int mxSocksPort = xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance().ensureStartedForTelegram();
+        if (mxSocksPort > 0) {
+            native_setProxySettings(currentAccount, "127.0.0.1", mxSocksPort, "", "", "");
+        } else if (preferences.getBoolean("proxy_enabled", false) && proxySettings.isValid()) {
+        // endregion NagramMX
             if (proxySettings.getType() == ProxySettings.Type.WEB) {
                 int localPort = WebProxyTransport.start(proxySettings.getAddress(), proxySettings.getSecret());
                 native_setProxySettings(currentAccount, "127.0.0.1", localPort != 0 ? localPort : 9, "", "",
@@ -1147,6 +1152,14 @@ public class ConnectionsManager extends BaseController {
         String secret = "";
 
         if (enabled && settings != null && settings.isValid()) {
+            // region NagramMX: Deactivate sing-box if user switched to a native Telegram proxy
+            int mxPort = xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance().getRunningSocksPort();
+            boolean isMxLoopback = mxPort > 0 && settings.getType() == ProxySettings.Type.SOCKS5
+                    && "127.0.0.1".equals(settings.getAddress()) && settings.getPort() == mxPort;
+            if (!isMxLoopback && xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance().isEnabled()) {
+                xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance().deactivateForNativeProxy();
+            }
+            // endregion NagramMX
             address = settings.getAddress();
             port = settings.getPort();
             username = settings.getUser();

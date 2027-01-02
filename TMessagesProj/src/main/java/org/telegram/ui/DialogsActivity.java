@@ -10672,7 +10672,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         checkUi_itemDownloadsVisibility();
 
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-        boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
+        // region NagramMX: Reflect built-in sing-box proxy status in top shield icon
+        boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false)
+                || xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance().isEnabled();
+        // endregion NagramMX
         final boolean connected = currentConnectionState == ConnectionsManager.ConnectionStateConnected || currentConnectionState == ConnectionsManager.ConnectionStateUpdating;
         proxyMenuSubItem.setSubtext(getString(proxyEnabled ? (connected ? R.string.MenuProxyConnected : R.string.MenuProxyConnecting) : R.string.MenuProxyDisabled));
         proxyDrawable.setConnected(proxyEnabled, connected, animated);
@@ -14045,9 +14048,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     .getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
 
             final String proxyAddress = preferences.getString("proxy_ip", "");
-            final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
-            final boolean proxyVisible = proxyEnabled && !TextUtils.isEmpty(proxyAddress)
+            // region NagramMX: Show proxy shortcut when built-in sing-box proxy is active
+            final boolean mxProxyEnabled = xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance().isEnabled();
+            final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false) || mxProxyEnabled;
+            final boolean proxyVisible = mxProxyEnabled
+                    || (proxyEnabled && !TextUtils.isEmpty(proxyAddress))
                     || getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty();
+            // endregion NagramMX
 
             if (proxyVisible && NaConfig.INSTANCE.getCustomDialogsMenuProxy().Bool()) {
                 io.addGap();

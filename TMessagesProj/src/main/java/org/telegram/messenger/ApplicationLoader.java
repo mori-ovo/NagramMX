@@ -293,6 +293,9 @@ public class ApplicationLoader extends Application {
         for (Runnable runnable : postRun) {
             Utilities.stageQueue.postRunnable(runnable);
         }
+        // region NagramMX: One-time migration from broken FCM (1) to In-App Push (0) + Keep-Alive/Background Connection
+        ensureInAppPushDefaultsForThirdPartyApi();
+        // endregion NagramMX
         // init fcm
         initPushServices();
         if (BuildVars.LOGS_ENABLED) {
@@ -424,6 +427,31 @@ public class ApplicationLoader extends Application {
         NotificationCenter.sanitize();
     });
 
+    // region NagramMX: Auto-migrate existing installs off broken Google FCM onto In-App Push
+    private static void ensureInAppPushDefaultsForThirdPartyApi() {
+        try {
+            SharedPreferences mainPrefs = MessagesController.getGlobalMainSettings();
+            if (mainPrefs.getBoolean("mx_push_inapp_migrated_v1", false)) {
+                return;
+            }
+            if (NaConfig.INSTANCE.getPushServiceType().Int() == 1) {
+                NaConfig.INSTANCE.getPushServiceType().setConfigInt(0);
+            }
+            for (int a : SharedConfig.activeAccounts) {
+                SharedPreferences notifPrefs = MessagesController.getNotificationsSettings(a);
+                notifPrefs.edit()
+                        .putBoolean("pushService", true)
+                        .putBoolean("pushConnection", true)
+                        .apply();
+                ConnectionsManager.getInstance(a).setPushConnectionEnabled(true);
+            }
+            mainPrefs.edit().putBoolean("mx_push_inapp_migrated_v1", true).apply();
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+    }
+    // endregion NagramMX
+
     // Local Push Service, TFoss implementation
     public static void startPushService() {
         Utilities.stageQueue.postRunnable(ApplicationLoader::startPushServiceInternal);
@@ -446,9 +474,11 @@ public class ApplicationLoader extends Application {
         SharedPreferences preferences = MessagesController.getNotificationsSettings(UserConfig.selectedAccount);
         boolean enabled;
         if (preferences.contains("pushService")) {
-            enabled = preferences.getBoolean("pushService", false);
+            enabled = preferences.getBoolean("pushService", true);
         } else {
-            enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
+            // region NagramMX: Default In-App Keep-Alive & Background Connection ON for reliable notifications
+            enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", true);
+            // endregion NagramMX
             SharedPreferences.Editor editor = preferences.edit();
             editor.putBoolean("pushService", enabled);
             editor.putBoolean("pushConnection", enabled);

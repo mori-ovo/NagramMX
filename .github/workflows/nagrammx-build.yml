@@ -63,9 +63,19 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Download sing-box (linux-amd64) for config schema verification
+        run: |
+          SINGBOX_VER="1.14.13"
+          curl -fSL "https://github.com/SagerNet/sing-box/releases/download/v${SINGBOX_VER}/sing-box-${SINGBOX_VER}-linux-amd64.tar.gz" -o /tmp/sing-box-linux.tar.gz
+          tar -xzf /tmp/sing-box-linux.tar.gz -C /tmp
+          mv "/tmp/sing-box-${SINGBOX_VER}-linux-amd64/sing-box" /tmp/sing-box
+          chmod 755 /tmp/sing-box
+          /tmp/sing-box version
+
       - name: Run unit tests (Java/Kotlin/Room/Resources)
         env:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
+          MX_SINGBOX_BIN: /tmp/sing-box
         run: |
           ./gradlew :TMessagesProj:testDebugUnitTest \
             --tests "xyz.nextalone.nagram.mx.*" \
@@ -121,6 +131,22 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Bundle sing-box Android core binary
+        run: |
+          SINGBOX_VER="1.14.13"
+          mkdir -p TMessagesProj/src/main/jniLibs/arm64-v8a TMessagesProj/src/main/jniLibs/armeabi-v7a
+          curl -fSL "https://github.com/SagerNet/sing-box/releases/download/v${SINGBOX_VER}/sing-box-${SINGBOX_VER}-android-arm64.tar.gz" -o /tmp/sing-box-arm64.tar.gz
+          tar -xzf /tmp/sing-box-arm64.tar.gz -C /tmp
+          cp "/tmp/sing-box-${SINGBOX_VER}-android-arm64/sing-box" TMessagesProj/src/main/jniLibs/arm64-v8a/libsingbox.so
+          chmod 755 TMessagesProj/src/main/jniLibs/arm64-v8a/libsingbox.so
+          if [ -z "${{ inputs.native_target }}" ] || echo "${{ inputs.native_target }}" | grep -q "armeabi-v7a"; then
+            curl -fSL "https://github.com/SagerNet/sing-box/releases/download/v${SINGBOX_VER}/sing-box-${SINGBOX_VER}-android-arm.tar.gz" -o /tmp/sing-box-arm.tar.gz
+            tar -xzf /tmp/sing-box-arm.tar.gz -C /tmp
+            cp "/tmp/sing-box-${SINGBOX_VER}-android-arm/sing-box" TMessagesProj/src/main/jniLibs/armeabi-v7a/libsingbox.so
+            chmod 755 TMessagesProj/src/main/jniLibs/armeabi-v7a/libsingbox.so
+          fi
+          ls -lh TMessagesProj/src/main/jniLibs/*/libsingbox.so
+
       - name: Restore Release Keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -149,8 +175,9 @@ jobs:
           APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -n "$APKSIGNER" ]; then
             for apk in dist-apks/*.apk; do
-              echo "Verifying signature for $apk"
+              echo "Verifying signature and bundled sing-box binary for $apk"
               "$APKSIGNER" verify --print-certs "$apk"
+              unzip -l "$apk" | grep "libsingbox.so"
             done
           fi
 

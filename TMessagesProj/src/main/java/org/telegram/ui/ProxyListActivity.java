@@ -99,6 +99,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private int rowCount;
     @Keep
     private int useProxyRow;
+    // region NagramMX: Built-in sing-box proxy & subscription manager row
+    private int mxProxyRow;
+    // endregion NagramMX
     private int useProxyShadowRow;
     private int connectionsHeaderRow;
     private int proxyStartRow;
@@ -432,6 +435,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private final static int na_menu_retest_ping = 1004;
     private final static int na_menu_delete_all = 1005;
     private final static int na_menu_delete_unavailable = 1006;
+    // region NagramMX
+    private final static int na_menu_mx_proxy = 1007;
+    // endregion NagramMX
 
     @Override
     public View createView(Context context) {
@@ -455,6 +461,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         otherItem = menu.addItem(na_menu_other, R.drawable.ic_ab_other);
         otherItem.setContentDescription(LocaleController.getString("AccDescrMoreOptions", R.string.AccDescrMoreOptions));
         otherItem.addSubItem(na_menu_add_input_telegram, LocaleController.getString("AddProxyTelegram", R.string.AddProxyTelegram)).setOnClickListener((v) -> presentFragment(new ProxySettingsActivity()));
+        // region NagramMX: Direct access to built-in sing-box proxy & subscription manager
+        otherItem.addSubItem(na_menu_mx_proxy, LocaleController.getString(R.string.MxProxyTitle)).setOnClickListener((v) -> presentFragment(new xyz.nextalone.nagram.mx.proxy.MxProxyManagerActivity()));
+        // endregion NagramMX
         otherItem.addSubItem(na_menu_add_import_from_clipboard, LocaleController.getString("ImportProxyFromClipboard", R.string.ImportProxyFromClipboard)).setOnClickListener((v) -> ProxyUtil.importFromClipboard(getParentActivity()));
         otherItem.addSubItem(na_menu_retest_ping, LocaleController.getString("RetestPing", R.string.RetestPing)).setOnClickListener((v) -> {
             checkProxyList(true);
@@ -591,6 +600,10 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     textCheckCell.setChecked(true);
                 }
                 ConnectionsManager.setProxySettings(useProxySettings, SharedConfig.currentProxy.settings);
+            } else if (position == mxProxyRow) {
+                // region NagramMX
+                presentFragment(new xyz.nextalone.nagram.mx.proxy.MxProxyManagerActivity());
+                // endregion NagramMX
             } else if (position == proxyAddRow) {
                 presentFragment(new ProxySettingsActivity());
             } else if (position == deleteAllRow) {
@@ -734,6 +747,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         } else {
             useProxyShadowRow = -1;
         }
+        // region NagramMX: Built-in sing-box proxy & subscription manager entry
+        mxProxyRow = rowCount++;
+        // endregion NagramMX
         connectionsHeaderRow = rowCount++;
 
         if (notify) {
@@ -902,7 +918,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 VIEW_TYPE_TEXT_CHECK = 3,
                 VIEW_TYPE_INFO = 4,
                 VIEW_TYPE_PROXY_DETAIL = 5,
-                VIEW_TYPE_SLIDE_CHOOSER = 6;
+                VIEW_TYPE_SLIDE_CHOOSER = 6,
+                VIEW_TYPE_MX_PROXY = 7;
 
         public static final int PAYLOAD_CHECKED_CHANGED = 0;
         public static final int PAYLOAD_SELECTION_CHANGED = 1;
@@ -1021,6 +1038,25 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     }
                     break;
                 }
+                // region NagramMX: Built-in sing-box proxy status row
+                case VIEW_TYPE_MX_PROXY: {
+                    org.telegram.ui.Cells.TextDetailSettingsCell detailCell = (org.telegram.ui.Cells.TextDetailSettingsCell) holder.itemView;
+                    xyz.nextalone.nagram.mx.proxy.MxProxyManager mxMgr = xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance();
+                    String subtitle;
+                    if (mxMgr.isEnabled()) {
+                        xyz.nextalone.nagram.mx.proxy.MxProxyModels.MxProxyNode active = mxMgr.getActiveNode();
+                        String nodeName = active != null ? active.name : "-";
+                        String detail = active != null
+                                ? (active.latencyMs > 0 ? (active.getDisplayType() + " · " + active.latencyMs + " ms") : active.getDisplayType())
+                                : "";
+                        subtitle = LocaleController.formatString(R.string.MxProxyEntrySubtitleOn, nodeName, detail);
+                    } else {
+                        subtitle = LocaleController.formatString(R.string.MxProxyEntrySubtitleOff, mxMgr.getAllNodes().size());
+                    }
+                    detailCell.setTextAndValue(getString(R.string.MxProxyTitle), subtitle, true);
+                    break;
+                }
+                // endregion NagramMX
             }
         }
 
@@ -1064,7 +1100,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == mxProxyRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -1093,6 +1129,12 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     view = new SlideChooseView(mContext);
                     ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite);
                     break;
+                // region NagramMX
+                case VIEW_TYPE_MX_PROXY:
+                    view = new org.telegram.ui.Cells.TextDetailSettingsCell(mContext);
+                    ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite);
+                    break;
+                // endregion NagramMX
                 case VIEW_TYPE_PROXY_DETAIL:
                 default:
                     view = new TextDetailProxyCell(mContext);
@@ -1110,6 +1152,10 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -1;
             } else if (position == proxyShadowRow) {
                 return -2;
+            } else if (position == mxProxyRow) {
+                // region NagramMX
+                presentFragment(new xyz.nextalone.nagram.mx.proxy.MxProxyManagerActivity());
+                // endregion NagramMX
             } else if (position == proxyAddRow) {
                 return -3;
             } else if (position == useProxyRow) {
@@ -1124,6 +1170,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -10;
             } else if (position == rotationTimeoutInfoRow) {
                 return -11;
+            } else if (position == mxProxyRow) {
+                return -12;
             } else if (position >= proxyStartRow && position < proxyEndRow) {
                 return proxyList.get(position - proxyStartRow).hashCode();
             } else {
@@ -1143,6 +1191,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return VIEW_TYPE_HEADER;
             } else if (position == rotationTimeoutRow) {
                 return VIEW_TYPE_SLIDE_CHOOSER;
+            } else if (position == mxProxyRow) {
+                return VIEW_TYPE_MX_PROXY;
             } else if (position >= proxyStartRow && position < proxyEndRow) {
                 return VIEW_TYPE_PROXY_DETAIL;
             } else {

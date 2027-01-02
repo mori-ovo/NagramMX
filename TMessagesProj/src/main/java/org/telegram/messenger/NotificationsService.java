@@ -54,7 +54,10 @@ public class NotificationsService extends Service {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, LocaleController.getString("NekoXPushService", R.string.NekoXPushService), NotificationManager.IMPORTANCE_DEFAULT);
+            // region NagramMX: Keep foreground keep-alive notification silent (IMPORTANCE_LOW) while message alerts stay high-priority
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, LocaleController.getString("NekoXPushService", R.string.NekoXPushService), NotificationManager.IMPORTANCE_LOW);
+            channel.setShowBadge(false);
+            // endregion NagramMX
             notificationManager.createNotificationChannel(channel);
         }
     }

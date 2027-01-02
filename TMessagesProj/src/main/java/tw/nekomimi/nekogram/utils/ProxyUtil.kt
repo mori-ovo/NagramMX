@@ -374,6 +374,36 @@ object ProxyUtil {
 
         if (proxies.isNullOrEmpty()) {
 
+            // region NagramMX: Fallback to built-in sing-box multi-protocol / subscription importer
+            val trimmed = text?.trim() ?: ""
+            if (!error && trimmed.isNotEmpty()) {
+                if (!trimmed.contains('\n') && (trimmed.startsWith("http://") || trimmed.startsWith("https://"))) {
+                    showToast(LocaleController.getString(R.string.MxProxyUpdating))
+                    xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance().addSubscriptionAndUpdate("", trimmed) { sb, nat, err ->
+                        if (err != null) {
+                            showToast(LocaleController.getString(R.string.MxProxyUpdateFailed) + ": " + err)
+                        } else if (sb + nat > 0) {
+                            showToast(LocaleController.formatString(R.string.MxProxyImportedCount, sb + nat))
+                        } else {
+                            showToast(LocaleController.getString(R.string.MxProxyNoNodesParsed))
+                        }
+                    }
+                    return
+                }
+                val parsed = xyz.nextalone.nagram.mx.proxy.MxProxyLinkParser.parseAny(trimmed, null)
+                if (parsed.singBoxNodes.isNotEmpty() || parsed.nativeTelegramLinks.isNotEmpty()) {
+                    xyz.nextalone.nagram.mx.proxy.MxProxyManager.getInstance().importRawText(trimmed) { sb, nat, err ->
+                        if (err != null) {
+                            showToast(LocaleController.getString(R.string.BrokenLink) + ": " + err)
+                        } else {
+                            showToast(LocaleController.formatString(R.string.MxProxyImportedCount, sb + nat))
+                        }
+                    }
+                    return
+                }
+            }
+            // endregion NagramMX
+
             if (!error) showToast(LocaleController.getString(R.string.BrokenLink))
 
             return
