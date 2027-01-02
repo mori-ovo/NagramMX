@@ -160,6 +160,7 @@ public class MxProxyUnitTest {
 
     @Test
     public void defaultPushServiceTypeIsInApp() {
+        org.telegram.messenger.ApplicationLoader.applicationContext = org.robolectric.RuntimeEnvironment.getApplication();
         assertEquals(0, xyz.nextalone.nagram.NaConfig.INSTANCE.getPushServiceType().defaultValue);
     }
 
