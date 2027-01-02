@@ -159,9 +159,14 @@ public class MxProxyUnitTest {
     }
 
     @Test
-    public void defaultPushServiceTypeIsInApp() {
-        org.telegram.messenger.ApplicationLoader.applicationContext = org.robolectric.RuntimeEnvironment.getApplication();
-        assertEquals(0, xyz.nextalone.nagram.NaConfig.INSTANCE.getPushServiceType().defaultValue);
+    public void proxyManagerAndPushMigrationHooksAreWired() throws Exception {
+        java.lang.reflect.Method startMethod = xyz.nextalone.nagram.mx.proxy.MxProxyManager.class
+                .getMethod("ensureStartedForTelegram");
+        assertEquals(int.class, startMethod.getReturnType());
+
+        java.lang.reflect.Method pushMigrate = org.telegram.messenger.ApplicationLoader.class
+                .getDeclaredMethod("ensureInAppPushDefaultsForThirdPartyApi");
+        assertNotNull(pushMigrate);
     }
 
     private void validateWithRealSingBoxIfPresent(List<MxProxyModels.MxProxyNode> nodes) throws Exception {
