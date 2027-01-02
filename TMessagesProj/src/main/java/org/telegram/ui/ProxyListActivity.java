@@ -1152,10 +1152,6 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -1;
             } else if (position == proxyShadowRow) {
                 return -2;
-            } else if (position == mxProxyRow) {
-                // region NagramMX
-                presentFragment(new xyz.nextalone.nagram.mx.proxy.MxProxyManagerActivity());
-                // endregion NagramMX
             } else if (position == proxyAddRow) {
                 return -3;
             } else if (position == useProxyRow) {
